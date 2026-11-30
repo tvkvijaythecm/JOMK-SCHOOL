@@ -153,7 +153,6 @@ video { width: 100%; margin-top: 9px; border-radius: 8px; }
 .sidebar { border-right-width: 2px; padding-top: 25px; }
 .brand { margin-left: 4px; font-size: 20px; letter-spacing: -.9px; }
 .official-wordmark { display: block; width: min(138px, 36vw); height: auto; }
-.brand .school-label { margin: 0; padding-inline: 3px; letter-spacing: 1px; }
 .brand small { color: var(--ink); letter-spacing: 3px; }
 .nav-button { border: 2px solid transparent; border-radius: 6px; font-weight: 800; }
 .nav-button.active { color: var(--ink); background: #ffd7bf; border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink); }

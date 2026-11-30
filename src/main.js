@@ -108,8 +108,8 @@ const officialIcon = brandAssets['./brand/jomkumpul-icon.png']
 const officialWordmark = brandAssets['./brand/jomkumpul-wordmark.png']
 const brandLogo = officialIcon ? `<img class="brand-mark" src="${e(officialIcon)}" alt="">` : ''
 const wordmark = officialWordmark
-  ? `<img class="official-wordmark" src="${e(officialWordmark)}" alt="Jomkumpul"><small class="school-label">School</small>`
-  : '<span>Jomkumpul School</span>'
+  ? `<img class="official-wordmark" src="${e(officialWordmark)}" alt="Jomkumpul">`
+  : '<span>Jomkumpul</span>'
 
 if (officialIcon) {
   const favicon = document.createElement('link')
