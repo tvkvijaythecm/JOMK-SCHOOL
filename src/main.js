@@ -2,7 +2,7 @@ import QRCode from 'qrcode'
 import jsQR from 'jsqr'
 import { createIcons,
   QrCode, UsersRound, ReceiptText, Store, ScanLine, UserRoundPlus, ArrowUpRight, Wallet, LayoutDashboard, History,
-  Sparkles, Plus, ShoppingBag, ArrowRight, Camera, Check, ChevronRight, UserRound, X, Download,
+  Sparkles, Plus, ShoppingBag, ArrowRight, Camera, Check, ChevronRight, UserRound, X, Download, LogOut,
 } from 'lucide'
 import '@fontsource-variable/dm-sans/wght.css'
 import '@fontsource-variable/manrope/wght.css'
@@ -11,8 +11,10 @@ import './style.css'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#dialog')
-let portal = 'parent'
-let page = 'overview'
+const roleKey = 'jomkumpul-school-role'
+let portal = null
+let page
+let loading = true
 let scannedId = ''
 let stream
 let frame
@@ -20,14 +22,16 @@ let toastTimer
 const icon = name => `<i data-lucide="${name}" aria-hidden="true"></i>`
 const btn = (label, action, glyph, style = 'primary', id = '') => `<button type="button" class="button ${style}" data-action="${action}" ${id ? `data-id="${e(id)}"` : ''}>${glyph ? icon(glyph) : ''}${label}</button>`
 const photo = (child, cls = 'avatar') => child.photo ? `<img class="${cls}" src="${e(child.photo)}" alt="">` : `<span class="${cls} initials">${e(child.name.slice(0, 1))}</span>`
+const roles = { admin: 'Jomkumpul', parent: 'Parents', merchant: 'Merchant' }
 const nav = {
+  admin: [['dashboard', 'layout-dashboard', 'Dashboard'], ['accounts', 'users-round', 'Accounts'], ['transactions', 'wallet', 'Transactions'], ['records', 'receipt-text', 'Sales records']],
   parent: [['overview', 'layout-dashboard', 'Overview'], ['wallet', 'wallet', 'My wallet'], ['children', 'users-round', 'My children'], ['activity', 'history', 'Activity']],
   merchant: [['checkout', 'scan-line', 'Checkout'], ['records', 'receipt-text', 'Sales records']],
 }
 const menu = [{ name: 'Nasi lemak', price: 4 }, { name: 'Fried noodles', price: 4.5 }, { name: 'Chicken rice', price: 5 }, { name: 'Sandwich', price: 3 }, { name: 'Milo', price: 2 }, { name: 'Mineral water', price: 1 }]
 const icons = {
   QrCode, UsersRound, ReceiptText, Store, ScanLine, UserRoundPlus, ArrowUpRight, Wallet, LayoutDashboard, History,
-  Sparkles, Plus, ShoppingBag, ArrowRight, Camera, Check, ChevronRight, UserRound, X, Download,
+  Sparkles, Plus, ShoppingBag, ArrowRight, Camera, Check, ChevronRight, UserRound, X, Download, LogOut,
 }
 const paintIcons = () => createIcons({ icons })
 function notify(message) {
@@ -54,18 +58,18 @@ function walletCard() {
     <div class="wallet-bottom">${btn('Buy points', 'buy', 'plus', 'white')}<span>1 point = RM1</span></div>
   </div></article>`
 }
-function childCards() {
-  if (!data.children.length) return '<div class="empty">Add a child to create their school QR card.</div>'
+function childCards(canAllocate = true) {
+  if (!data.children.length) return `<div class="empty">${canAllocate ? 'Add a child to create their school QR card.' : 'No child cards to display.'}</div>`
   return `<div class="child-grid">${data.children.map(child => `<article class="child-card">
     <div class="child-head">${photo(child)}<div><h3>${e(child.name)}</h3><p>${e(child.classroom)} · ${e(child.school)}</p></div></div>
     <div class="child-balance"><span>Card balance</span><strong>${points(child.balance)} <small>pts</small></strong></div>
-    <div class="child-actions">${btn('View QR', 'qr', 'qr-code', 'outline', child.id)}${btn('Allocate', 'allocate', 'arrow-up-right', 'soft', child.id)}</div>
+    <div class="child-actions">${btn('View QR', 'qr', 'qr-code', 'outline', child.id)}${canAllocate ? btn('Allocate', 'allocate', 'arrow-up-right', 'soft', child.id) : ''}</div>
   </article>`).join('')}</div>`
 }
-function activity(limit = Infinity) {
+function activity(limit = Infinity, entries = data.activity) {
   const activityIcons = { sale: 'shopping-bag', allocation: 'arrow-up-right', topup: 'plus' }
-  if (!data.activity.length) return '<div class="empty">Your wallet and canteen activity will appear here.</div>'
-  return `<div class="activity-list">${data.activity.slice(0, limit).map(item => `<div class="activity-item">
+  if (!entries.length) return '<div class="empty">No transactions to display.</div>'
+  return `<div class="activity-list">${entries.slice(0, limit).map(item => `<div class="activity-item">
     <span class="activity-icon ${item.kind}">${icon(activityIcons[item.kind])}</span><div><strong>${e(item.title)}</strong><small>${e(item.detail)}</small></div>
     <span class="activity-date">${dateLabel(item.date)}</span><strong class="amount ${item.amount > 0 ? 'positive' : ''}">${item.amount > 0 ? '+' : '−'}${points(Math.abs(item.amount))} pts</strong>
   </div>`).join('')}</div>`
@@ -92,22 +96,67 @@ function checkout() {
     <div class="order-total"><strong>Total</strong><strong id="order-total">RM0.00</strong></div><button class="button primary full" ${child ? '' : 'disabled'}>${icon('check')} Complete purchase</button></form></article></div>`
 }
 function records() {
-  return heading('MERCHANT DASHBOARD', 'Sales records', 'Review completed canteen purchases and parent contact details.') +
+  return heading(portal === 'admin' ? 'JOMKUMPUL PORTAL' : 'MERCHANT DASHBOARD', 'Sales records', 'Review completed canteen purchases and parent contact details.') +
     (data.sales.length ? `<div class="table-wrap"><table><thead><tr><th>Student</th><th>Food order</th><th>Parent contact</th><th>Date</th><th>Total</th></tr></thead><tbody>${data.sales.map(sale => `<tr><td data-label="Student"><strong>${e(sale.child)}</strong><small>${e(sale.classroom)} · ${e(sale.school)}</small></td><td data-label="Food order">${sale.items.map(item => `<div>${item.quantity} × ${e(item.name)} <small>${money(item.price)} each</small></div>`).join('')}</td><td data-label="Parent contact"><div>${e(sale.parent)}<small>${e(sale.phone)}</small></div></td><td data-label="Date"><span>${dateLabel(sale.date)}</span></td><td data-label="Total"><strong>${money(sale.total)}</strong></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Completed purchases will appear here.</div>')
 }
+const brandLogo = `<img class="brand-mark" src="${import.meta.env.BASE_URL}jomkumpul.svg" alt="">`
+const wordmark = '<span class="brand-wordmark">Jomkumpul<small>SCHOOL</small></span>'
+
+function entryScreen() {
+  if (loading) return `<main class="splash"><div class="splash-art" aria-hidden="true"><span>+</span>${brandLogo}<span>✦</span></div><h1>Jomkumpul School</h1><div class="loading-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p role="status">Loading your workspace…</p></main>`
+  return `<div class="entry"><header class="entry-brand brand">${brandLogo}${wordmark}</header>
+    <main class="entry-content"><section class="entry-art"><div class="entry-symbol" aria-hidden="true">${brandLogo}</div><div class="eyebrow">JOMKUMPUL SCHOOL</div><h1>From wallet<br>to canteen.</h1></section>
+    <section class="entry-card"><h2>Sign in</h2><p>Select a portal to enter the demo.</p>
+    <form id="login-form"><label>Login as<select name="role" required><option value="" selected disabled>Select a role</option>${Object.entries(roles).map(([id, label]) => `<option value="${id}">${label}</option>`).join('')}</select></label>
+    <button class="button primary full" type="submit">Continue ${icon('arrow-right')}</button></form>
+    <small>Temporary login · demo access</small></section></main></div>`
+}
+
+function adminDashboard() {
+  const stats = [
+    ['Parent wallet', `${points(data.wallet)} pts`, 'wallet'],
+    ['Child QR cards', data.children.length, 'qr-code'],
+    ['Confirmed top-ups', money(data.activity.filter(item => item.kind === 'topup').reduce((sum, item) => sum + item.amount, 0)), 'arrow-up-right'],
+    ['Canteen sales', money(data.sales.reduce((sum, sale) => sum + sale.total, 0)), 'receipt-text'],
+  ]
+  return heading('JOMKUMPUL PORTAL', 'Operations dashboard', 'Monitor the parent wallet, student cards, and merchant sales in this demo.') +
+    `<div class="stat-grid">${stats.map(([label, value, glyph]) => `<article class="panel stat"><span class="activity-icon">${icon(glyph)}</span><p>${label}</p><strong>${value}</strong></article>`).join('')}</div>
+    <section><div class="section-title"><h2>Recent transactions</h2>${btn('View all', 'nav', 'arrow-right', 'text', 'transactions')}</div>${activity(4)}</section>`
+}
+
+function adminAccounts() {
+  return heading('JOMKUMPUL PORTAL', 'Accounts', 'View the demo parent, linked student cards, and canteen workspace.') +
+    `<div class="child-grid"><article class="panel account-panel"><h2>Parent account</h2><strong>${e(data.parent.name)}</strong><p>${e(data.parent.email)} · ${e(data.parent.phone)}</p><p>${points(data.wallet)} pts available in the wallet</p></article>
+    <article class="panel account-panel"><h2>Merchant workspace</h2><p>School canteen</p><p>${data.sales.length} completed orders</p>${btn('Sales records', 'nav', 'receipt-text', 'outline', 'records')}</article></div>
+    <section><div class="section-title"><h2>Child QR cards</h2></div>${childCards(false)}</section>`
+}
+
+function adminTransactions() {
+  return heading('JOMKUMPUL PORTAL', 'Transactions', 'Review top-ups, allocations, and canteen purchases.') +
+    `<article class="panel account-panel"><h2>Pending QR payments</h2><p>${data.pending ? `${money(data.pending.amount)} · ${points(data.pending.amount)} pts · Awaiting confirmation` : 'No payment is awaiting confirmation.'}</p></article>
+    <section><div class="section-title transaction-heading"><h2>Transaction history</h2><label class="filter-control">Filter<select id="transaction-filter"><option value="all">All transactions</option><option value="topup">Top-ups</option><option value="allocation">Allocations</option><option value="sale">Canteen purchases</option></select></label></div><div id="transaction-results">${activity()}</div></section>`
+}
+
 function render() {
+  app.classList.toggle('entry-shell', !portal)
+  if (!portal) {
+    app.innerHTML = entryScreen()
+    paintIcons()
+    return
+  }
   const pages = {
     overview,
     wallet: () => heading('PARENT PORTAL', 'My wallet', 'Buy Jomkumpul points and review your wallet transactions.') + `<div class="wallet-page">${walletCard()}</div><section><div class="section-title"><h2>Wallet activity</h2></div>${activity()}</section>`,
     children: () => heading('PARENT PORTAL', 'My children', 'Create a static school QR card for each child.', btn('Add child', 'child', 'plus')) + childCards(),
     activity: () => heading('PARENT PORTAL', 'Activity', 'Track top-ups, allocations, and canteen purchases.') + activity(),
-    checkout, records,
+    checkout, records, dashboard: adminDashboard, accounts: adminAccounts, transactions: adminTransactions,
   }
-  app.innerHTML = `<aside class="sidebar"><a class="brand" href="#" data-action="home"><img class="brand-mark" src="${import.meta.env.BASE_URL}jomkumpul.svg" alt=""><span class="brand-wordmark">Jomkumpul<small>SCHOOL</small></span></a>
-    <div class="nav-group"><div class="nav-label">${portal === 'parent' ? 'PARENT PORTAL' : 'MERCHANT PORTAL'}</div><nav aria-label="${portal === 'parent' ? 'Parent' : 'Merchant'} navigation">${nav[portal].map(([id, glyph, label]) => `<button class="nav-button ${page === id ? 'active' : ''}" data-action="nav" data-id="${id}" ${page === id ? 'aria-current="page"' : ''}>${icon(glyph)}<span>${label}</span></button>`).join('')}</nav></div>
-    <div class="sidebar-bottom"><button class="nav-button" data-action="register">${icon('user-round-plus')} Register parent</button><div class="side-profile"><span class="profile-icon">${icon('user-round')}</span><div><strong>${e(data.parent.name)}</strong><small>Parent account</small></div></div></div>
-  </aside><div class="workspace"><header class="topbar"><div class="breadcrumbs">Jomkumpul School ${icon('chevron-right')} <strong>${nav[portal].find(([id]) => id === page)?.[2] || ''}</strong></div><div class="portal-switch" aria-label="Switch portal">
-    <button data-action="parent" aria-pressed="${portal === 'parent'}">${icon('users-round')} Parent</button><button data-action="merchant" aria-pressed="${portal === 'merchant'}">${icon('store')} Merchant</button></div></header>
+  const role = roles[portal]
+  app.innerHTML = `<aside class="sidebar"><a class="brand" href="#" data-action="home">${brandLogo}${wordmark}</a>
+    <div class="nav-group"><div class="nav-label">${role.toUpperCase()} PORTAL</div><nav aria-label="${role} navigation">${nav[portal].map(([id, glyph, label]) => `<button class="nav-button ${page === id ? 'active' : ''}" data-action="nav" data-id="${id}" ${page === id ? 'aria-current="page"' : ''}>${icon(glyph)}<span>${label}</span></button>`).join('')}</nav></div>
+    <div class="sidebar-bottom">${portal === 'parent' ? '<button class="nav-button" data-action="register">' + icon('user-round-plus') + ' Register parent</button>' : ''}<div class="side-profile"><span class="profile-icon">${icon('user-round')}</span><div><strong>${portal === 'parent' ? e(data.parent.name) : role}</strong><small>Demo account</small></div></div></div>
+  </aside><div class="workspace"><header class="topbar"><div class="breadcrumbs">${role} portal ${icon('chevron-right')} <strong>${nav[portal].find(([id]) => id === page)[2]}</strong></div>
+    ${btn('Switch account', 'logout', 'log-out', 'outline')}</header>
     <main>${pages[page]()}</main><footer><span>Jomkumpul School</span><span>Interactive demo</span></footer></div>`
   paintIcons()
 }
@@ -225,10 +274,15 @@ document.addEventListener('click', async event => {
   const child = data.children.find(item => item.id === id)
   try {
     switch (action) {
-      case 'home':
-      case 'parent': return navigate('parent', 'overview')
-      case 'merchant': return navigate('merchant', 'checkout')
-      case 'nav': return navigate(portal, id)
+      case 'home': return navigate(portal, nav[portal][0][0])
+      case 'logout':
+        sessionStorage.removeItem(roleKey)
+        scannedId = ''
+        navigate(null)
+        return document.querySelector('#login-form select').focus()
+      case 'nav':
+        if (nav[portal].some(([allowed]) => id === allowed)) return navigate(portal, id)
+        break
       case 'close': return dialog.close()
       case 'buy': return await buy()
       case 'cancel-payment':
@@ -270,6 +324,13 @@ document.addEventListener('input', event => {
   if (form?.id === 'order-form') document.querySelector('#order-total').textContent = money(total(currentOrder(form)))
 })
 document.addEventListener('change', async event => {
+  if (event.target.id === 'transaction-filter') {
+    const kind = event.target.value
+    const entries = kind === 'all' ? data.activity : data.activity.filter(item => item.kind === kind)
+    document.querySelector('#transaction-results').innerHTML = activity(Infinity, entries)
+    paintIcons()
+    return
+  }
   if (event.target.id !== 'scan-file' || !event.target.files[0]) return
   try {
     const bitmap = await createImageBitmap(event.target.files[0])
@@ -291,6 +352,16 @@ document.addEventListener('submit', async event => {
   const value = key => values[key].trim()
   try {
     switch (form.id) {
+      case 'login-form': {
+        const role = values.role
+        if (!Object.hasOwn(roles, role)) return
+        sessionStorage.setItem(roleKey, role)
+        navigate(role, nav[role][0][0])
+        const title = app.querySelector('h1')
+        title.tabIndex = -1
+        title.focus()
+        return
+      }
       case 'register-form':
         if (!value('name') || !/^\d{7,15}$/.test(value('phone').replace(/[\s+()-]/g, ''))) throw new Error('Enter a name and a valid phone number.')
         update(state => Object.assign(state, {
@@ -353,3 +424,9 @@ document.addEventListener('submit', async event => {
   }
 })
 render()
+setTimeout(() => {
+  loading = false
+  const savedRole = sessionStorage.getItem(roleKey)
+  if (Object.hasOwn(roles, savedRole)) navigate(savedRole, nav[savedRole][0][0])
+  else render()
+}, matchMedia('(prefers-reduced-motion: reduce)').matches ? 100 : 1250)
