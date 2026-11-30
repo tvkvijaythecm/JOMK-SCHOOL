@@ -473,16 +473,12 @@ select:focus-visible { outline: 3px solid #e80469; outline-offset: 2px; }
 }
 
 .entry-brand { justify-content: space-between; }
-.entry-header-tools, .style-control {
+.entry-header-tools {
   display: flex;
   align-items: center;
   gap: clamp(7px, 1.5vw, 23px);
 }
-.style-control { gap: 6px; font-size: 12px; }
-.style-control select { width: auto; padding: 5px 6px; min-height: 38px; font-size: 13px; }
-@media (max-width: 375px) {
-  .style-control { flex-direction: column; align-items: flex-start; gap: 2px; }
-}
+#style-version { width: auto; padding: 5px 6px; min-height: 38px; font-size: 13px; }
 
 .school-picker { display: grid; gap: 5px; min-width: 0; }
 .school-results {

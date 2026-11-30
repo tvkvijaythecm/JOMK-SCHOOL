@@ -184,7 +184,7 @@ function entryArtwork(name, className, alt = '') {
 function entryScreen() {
   if (loading) return `<main class="splash">${entryArtwork('running-mascot', 'running-mascot') || brandLogo}<h1>Jomkumpul School</h1><div class="loading-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p role="status">Loading your workspace…</p></main>`
   return `<div class="entry"><header class="entry-brand brand">${wordmark}<div class="entry-header-tools"><span class="entry-portal-label">School portal</span>
-    <div class="style-control"><label for="style-version">Style</label><select id="style-version">${Object.entries(styles).map(([id, label]) => `<option value="${id}" ${selectedStyle === id ? 'selected' : ''}>${label}</option>`).join('')}</select></div></div></header>
+    <select id="style-version" aria-label="Style">${Object.entries(styles).map(([id, label]) => `<option value="${id}" ${selectedStyle === id ? 'selected' : ''}>${label}</option>`).join('')}</select></div></header>
     <main class="entry-content"><section class="entry-art">
       <div class="eyebrow">JOMKUMPUL SCHOOL</div>
       <h1>${entryArtwork('wallet-to-canteen', 'entry-lettering', 'From Wallet to Canteen') || '<span class="entry-headline">From Wallet<br>to Canteen</span>'}</h1>
