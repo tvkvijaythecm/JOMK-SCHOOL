@@ -342,6 +342,7 @@ td { border-top-color: #d8cecc; }
   background: #fff;
   border-bottom: 2px solid var(--ink);
 }
+.entry-portal-label { display: none; }
 .entry-brand .official-wordmark { width: clamp(132px, 37vw, 192px); }
 .entry-content {
   display: grid;
@@ -417,4 +418,55 @@ select:focus-visible { outline: 3px solid #e80469; outline-offset: 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .running-mascot, .loading-track i { animation: none; }
+}
+
+@media (min-width: 900px) {
+  .entry { background: #faf7f2; }
+  .entry::before { height: 10px; }
+  .entry-brand {
+    min-height: 92px;
+    justify-content: space-between;
+    padding: 9px clamp(28px, 3.5vw, 62px);
+  }
+  .entry-brand .official-wordmark { width: clamp(186px, 14vw, 240px); }
+  .entry-portal-label {
+    display: block;
+    font-size: clamp(13px, 1.1vw, 18px);
+    font-weight: 800;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+  }
+  .entry-content {
+    width: min(100%, 1720px);
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: stretch;
+    gap: clamp(18px, 1.55vw, 27px);
+    padding: clamp(25px, 2.8vw, 48px) clamp(26px, 3.8vw, 65px) 42px;
+  }
+  .entry-art, .entry-card {
+    border-width: 3px;
+    border-radius: 13px;
+    box-shadow: 8px 9px 0 var(--ink);
+    padding: clamp(20px, 2.65vw, 46px);
+  }
+  .entry-art { padding-block: clamp(20px, 1.8vw, 32px) clamp(11px, 1.2vw, 20px); }
+  .entry-art .eyebrow { margin-bottom: 0; font-size: clamp(12px, 1vw, 17px); }
+  .entry-lettering { width: 74%; }
+  .entry-mascots { margin-top: 0; }
+  .entry-card { display: flex; flex-direction: column; justify-content: center; }
+  .entry-card h2 { font-size: clamp(42px, 5vw, 80px); }
+  .entry-card p { margin: 12px 0 clamp(23px, 3vw, 47px); font-size: clamp(16px, 1.65vw, 27px); }
+  .entry-card form { gap: clamp(18px, 2.3vw, 36px); }
+  .entry-card label { gap: 11px; font-size: clamp(16px, 1.45vw, 24px); }
+  #login-form select, .entry-card .button {
+    min-height: clamp(54px, 4.8vw, 79px);
+    border-width: 3px;
+    border-radius: 9px;
+    font-size: clamp(17px, 1.8vw, 30px);
+    font-weight: 800;
+  }
+  #login-form select { padding-inline: 16px; }
+  .entry-card .button { box-shadow: 5px 5px 0 var(--ink); }
+  .entry-card .button svg { width: 1em; height: 1em; }
+  .entry-card small { margin-top: clamp(18px, 2.2vw, 35px); font-size: clamp(14px, 1.3vw, 22px); }
 }

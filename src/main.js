@@ -126,7 +126,7 @@ function entryArtwork(name, className, alt = '') {
 
 function entryScreen() {
   if (loading) return `<main class="splash">${entryArtwork('running-mascot', 'running-mascot') || brandLogo}<h1>Jomkumpul School</h1><div class="loading-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p role="status">Loading your workspace…</p></main>`
-  return `<div class="entry"><header class="entry-brand brand">${wordmark}</header>
+  return `<div class="entry"><header class="entry-brand brand">${wordmark}<span class="entry-portal-label">School portal</span></header>
     <main class="entry-content"><section class="entry-art">
       <div class="eyebrow">JOMKUMPUL SCHOOL</div>
       <h1>${entryArtwork('wallet-to-canteen', 'entry-lettering', 'From Wallet to Canteen') || '<span class="entry-headline">From Wallet<br>to Canteen</span>'}</h1>
