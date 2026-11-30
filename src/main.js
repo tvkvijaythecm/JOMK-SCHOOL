@@ -92,7 +92,7 @@ function heading(kicker, title, subtitle, button = '') {
 function lowWalletAlert() {
   return `<aside id="low-wallet-alert" aria-label="Wallet alert" hidden>
     <span class="activity-icon topup">${icon('bell')}</span>
-    <div class="wallet-alert-copy"><strong>Low points</strong><p role="status"></p></div>
+    <div class="wallet-alert-copy"><strong>Low points</strong><p role="status">Your wallet has <strong data-wallet-balance></strong> points, below ${lowWalletThreshold}.</p></div>
     ${btn('Top up wallet', 'buy', 'plus', 'outline')}
   </aside>`
 }
@@ -101,8 +101,7 @@ function refreshLowWalletAlert() {
   const alert = app.querySelector('#low-wallet-alert')
   if (!alert) return
   alert.hidden = data.wallet >= lowWalletThreshold
-  alert.querySelector('[role="status"]').textContent = alert.hidden ? ''
-    : `Your wallet has ${points(data.wallet)} points, below ${lowWalletThreshold}.`
+  if (!alert.hidden) alert.querySelector('[data-wallet-balance]').textContent = points(data.wallet)
 }
 function walletCard() {
   return `<article class="wallet-card"><div class="wallet-decoration" aria-hidden="true">${icon('wallet')}</div><div class="wallet-content">
