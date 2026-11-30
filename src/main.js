@@ -9,13 +9,13 @@ import '@fontsource-variable/manrope/wght.css'
 import { data, update, log, money, points, dateLabel, round, escapeHtml as e } from './store.js'
 import './style.css'
 import liquidGlassStyles from './liquid-glass.css?inline'
-import macStyles from './macos-inspired.css?inline'
+import frostStyles from './glassmorphism.css?inline'
 
 const styleKey = 'jomkumpul-school-style'
-const styles = { mac: 'macOS-inspired', glass: 'Liquid Glass', brutalism: 'Neobrutalism' }
-const themeCss = { mac: macStyles, glass: liquidGlassStyles, brutalism: '' }
+const styles = { frost: 'Glassmorphism', glass: 'Liquid Glass', brutalism: 'Neobrutalism' }
+const themeCss = { frost: frostStyles, glass: liquidGlassStyles, brutalism: '' }
 const savedStyle = localStorage.getItem(styleKey)
-let selectedStyle = Object.hasOwn(styles, savedStyle) ? savedStyle : 'mac'
+let selectedStyle = Object.hasOwn(styles, savedStyle) ? savedStyle : 'frost'
 const themeSheet = document.createElement('style')
 themeSheet.textContent = themeCss[selectedStyle]
 document.head.append(themeSheet)
