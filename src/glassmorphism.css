@@ -26,8 +26,10 @@ body {
 .brand .official-wordmark {
   box-sizing: content-box;
   padding: 3px 7px;
-  border-radius: 8px;
-  background: #fff7f2;
+  background:
+    radial-gradient(ellipse at 22% 50%, #ff9c635c, transparent 62%),
+    radial-gradient(ellipse at 72% 50%, #ff69ad4d, transparent 66%);
+  filter: drop-shadow(0 0 5px #ffb3b369);
 }
 .nav-label, .nav-button, .nav-button:hover, .nav-button.active { color: var(--ink); }
 .nav-button { border-radius: 13px; }
