@@ -99,13 +99,39 @@ function records() {
   return heading(portal === 'admin' ? 'JOMKUMPUL PORTAL' : 'MERCHANT DASHBOARD', 'Sales records', 'Review completed canteen purchases and parent contact details.') +
     (data.sales.length ? `<div class="table-wrap"><table><thead><tr><th>Student</th><th>Food order</th><th>Parent contact</th><th>Date</th><th>Total</th></tr></thead><tbody>${data.sales.map(sale => `<tr><td data-label="Student"><strong>${e(sale.child)}</strong><small>${e(sale.classroom)} · ${e(sale.school)}</small></td><td data-label="Food order">${sale.items.map(item => `<div>${item.quantity} × ${e(item.name)} <small>${money(item.price)} each</small></div>`).join('')}</td><td data-label="Parent contact"><div>${e(sale.parent)}<small>${e(sale.phone)}</small></div></td><td data-label="Date"><span>${dateLabel(sale.date)}</span></td><td data-label="Total"><strong>${money(sale.total)}</strong></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Completed purchases will appear here.</div>')
 }
-const brandLogo = `<img class="brand-mark" src="${import.meta.env.BASE_URL}jomkumpul.svg" alt="">`
-const wordmark = '<span class="brand-wordmark">Jomkumpul<small>SCHOOL</small></span>'
+const brandAssets = import.meta.glob('./brand/*.png', {
+  eager: true,
+  import: 'default',
+  query: '?url&no-inline',
+})
+const officialIcon = brandAssets['./brand/jomkumpul-icon.png']
+const officialWordmark = brandAssets['./brand/jomkumpul-wordmark.png']
+const brandLogo = officialIcon ? `<img class="brand-mark" src="${e(officialIcon)}" alt="">` : ''
+const wordmark = officialWordmark
+  ? `<img class="official-wordmark" src="${e(officialWordmark)}" alt="Jomkumpul"><small class="school-label">School</small>`
+  : '<span>Jomkumpul School</span>'
+
+if (officialIcon) {
+  const favicon = document.createElement('link')
+  favicon.rel = 'icon'
+  favicon.type = 'image/png'
+  favicon.href = officialIcon
+  document.head.append(favicon)
+}
+
+function entryArtwork(name, className, alt = '') {
+  const source = brandAssets[`./brand/${name}.png`]
+  return source ? `<img class="${className}" src="${e(source)}" alt="${alt}">` : ''
+}
 
 function entryScreen() {
-  if (loading) return `<main class="splash"><div class="splash-art" aria-hidden="true"><span>+</span>${brandLogo}<span>✦</span></div><h1>Jomkumpul School</h1><div class="loading-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p role="status">Loading your workspace…</p></main>`
-  return `<div class="entry"><header class="entry-brand brand">${brandLogo}${wordmark}</header>
-    <main class="entry-content"><section class="entry-art"><div class="entry-symbol" aria-hidden="true">${brandLogo}</div><div class="eyebrow">JOMKUMPUL SCHOOL</div><h1>From wallet<br>to canteen.</h1></section>
+  if (loading) return `<main class="splash">${entryArtwork('running-mascot', 'running-mascot') || brandLogo}<h1>Jomkumpul School</h1><div class="loading-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p role="status">Loading your workspace…</p></main>`
+  return `<div class="entry"><header class="entry-brand brand">${wordmark}</header>
+    <main class="entry-content"><section class="entry-art">
+      <div class="eyebrow">JOMKUMPUL SCHOOL</div>
+      <h1>${entryArtwork('wallet-to-canteen', 'entry-lettering', 'From Wallet to Canteen') || '<span class="entry-headline">From Wallet<br>to Canteen</span>'}</h1>
+      ${entryArtwork('schoolboy-mascots', 'entry-mascots', 'Four schoolboy mascots sharing a QR card')}
+    </section>
     <section class="entry-card"><h2>Sign in</h2><p>Select a portal to enter the demo.</p>
     <form id="login-form"><label>Login as<select name="role" required><option value="" selected disabled>Select a role</option>${Object.entries(roles).map(([id, label]) => `<option value="${id}">${label}</option>`).join('')}</select></label>
     <button class="button primary full" type="submit">Continue ${icon('arrow-right')}</button></form>
@@ -152,7 +178,7 @@ function render() {
     checkout, records, dashboard: adminDashboard, accounts: adminAccounts, transactions: adminTransactions,
   }
   const role = roles[portal]
-  app.innerHTML = `<aside class="sidebar"><a class="brand" href="#" data-action="home">${brandLogo}${wordmark}</a>
+  app.innerHTML = `<aside class="sidebar"><a class="brand" href="#" data-action="home">${wordmark}</a>
     <div class="nav-group"><div class="nav-label">${role.toUpperCase()} PORTAL</div><nav aria-label="${role} navigation">${nav[portal].map(([id, glyph, label]) => `<button class="nav-button ${page === id ? 'active' : ''}" data-action="nav" data-id="${id}" ${page === id ? 'aria-current="page"' : ''}>${icon(glyph)}<span>${label}</span></button>`).join('')}</nav></div>
     <div class="sidebar-bottom">${portal === 'parent' ? '<button class="nav-button" data-action="register">' + icon('user-round-plus') + ' Register parent</button>' : ''}<div class="side-profile"><span class="profile-icon">${icon('user-round')}</span><div><strong>${portal === 'parent' ? e(data.parent.name) : role}</strong><small>Demo account</small></div></div></div>
   </aside><div class="workspace"><header class="topbar"><div class="breadcrumbs">${role} portal ${icon('chevron-right')} <strong>${nav[portal].find(([id]) => id === page)[2]}</strong></div>

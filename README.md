@@ -24,3 +24,9 @@ Open the URL printed by Vite. Run `npm run build` to create the static productio
 Choose **Jomkumpul** on the login screen to review the demo account, student cards, pending payments, transaction history, and sales. Role selection is temporary and uses no credentials.
 
 The payment QR is for simulation. The mockup stores one family and its checkout history in the current browser. Registration starts a fresh demo, and the three portals share browser storage. Camera scanning requires a secure browser context and camera permission. Use sample details and photos.
+
+## Official branding
+
+Place the two original PNGs in `src/brand/`. Use `jomkumpul-icon.png` for the standalone gift artwork and `jomkumpul-wordmark.png` for the full horizontal logo. Keep the files intact. The app serves the original images at their native proportions and uses plain product text when the wordmark is unavailable.
+
+Place the sign-in artwork in the same directory as `wallet-to-canteen.png` and `schoolboy-mascots.png`. Use `running-mascot.png` for the loading screen. The sign-in layout uses text when the lettering image is unavailable.
