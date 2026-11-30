@@ -8,6 +8,16 @@ import '@fontsource-variable/dm-sans/wght.css'
 import '@fontsource-variable/manrope/wght.css'
 import { data, update, log, money, points, dateLabel, round, escapeHtml as e } from './store.js'
 import './style.css'
+import liquidGlassStyles from './liquid-glass.css?inline'
+
+const styleKey = 'jomkumpul-school-style'
+const styles = { glass: 'Liquid Glass', brutalism: 'Neobrutalism' }
+const savedStyle = localStorage.getItem(styleKey)
+let selectedStyle = Object.hasOwn(styles, savedStyle) ? savedStyle : 'glass'
+const glassSheet = document.createElement('style')
+glassSheet.textContent = liquidGlassStyles
+glassSheet.media = selectedStyle === 'glass' ? 'all' : 'not all'
+document.head.append(glassSheet)
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#dialog')
@@ -126,7 +136,8 @@ function entryArtwork(name, className, alt = '') {
 
 function entryScreen() {
   if (loading) return `<main class="splash">${entryArtwork('running-mascot', 'running-mascot') || brandLogo}<h1>Jomkumpul School</h1><div class="loading-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p role="status">Loading your workspace…</p></main>`
-  return `<div class="entry"><header class="entry-brand brand">${wordmark}<span class="entry-portal-label">School portal</span></header>
+  return `<div class="entry"><header class="entry-brand brand">${wordmark}<div class="entry-header-tools"><span class="entry-portal-label">School portal</span>
+    <div class="style-control"><label for="style-version">Style</label><select id="style-version">${Object.entries(styles).map(([id, label]) => `<option value="${id}" ${selectedStyle === id ? 'selected' : ''}>${label}</option>`).join('')}</select></div></div></header>
     <main class="entry-content"><section class="entry-art">
       <div class="eyebrow">JOMKUMPUL SCHOOL</div>
       <h1>${entryArtwork('wallet-to-canteen', 'entry-lettering', 'From Wallet to Canteen') || '<span class="entry-headline">From Wallet<br>to Canteen</span>'}</h1>
@@ -350,6 +361,14 @@ document.addEventListener('input', event => {
   if (form?.id === 'order-form') document.querySelector('#order-total').textContent = money(total(currentOrder(form)))
 })
 document.addEventListener('change', async event => {
+  if (event.target.id === 'style-version') {
+    const style = event.target.value
+    if (!Object.hasOwn(styles, style)) return
+    selectedStyle = style
+    glassSheet.media = style === 'glass' ? 'all' : 'not all'
+    localStorage.setItem(styleKey, style)
+    return
+  }
   if (event.target.id === 'transaction-filter') {
     const kind = event.target.value
     const entries = kind === 'all' ? data.activity : data.activity.filter(item => item.kind === kind)

@@ -470,3 +470,15 @@ select:focus-visible { outline: 3px solid #e80469; outline-offset: 2px; }
   .entry-card .button svg { width: 1em; height: 1em; }
   .entry-card small { margin-top: clamp(18px, 2.2vw, 35px); font-size: clamp(14px, 1.3vw, 22px); }
 }
+
+.entry-brand { justify-content: space-between; }
+.entry-header-tools, .style-control {
+  display: flex;
+  align-items: center;
+  gap: clamp(7px, 1.5vw, 23px);
+}
+.style-control { gap: 6px; font-size: 12px; }
+.style-control select { width: auto; padding: 5px 6px; min-height: 38px; font-size: 13px; }
+@media (max-width: 375px) {
+  .style-control { flex-direction: column; align-items: flex-start; gap: 2px; }
+}
