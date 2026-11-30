@@ -9,15 +9,16 @@ import '@fontsource-variable/manrope/wght.css'
 import { data, update, log, money, points, dateLabel, round, escapeHtml as e } from './store.js'
 import './style.css'
 import liquidGlassStyles from './liquid-glass.css?inline'
+import macStyles from './macos-inspired.css?inline'
 
 const styleKey = 'jomkumpul-school-style'
-const styles = { glass: 'Liquid Glass', brutalism: 'Neobrutalism' }
+const styles = { mac: 'macOS-inspired', glass: 'Liquid Glass', brutalism: 'Neobrutalism' }
+const themeCss = { mac: macStyles, glass: liquidGlassStyles, brutalism: '' }
 const savedStyle = localStorage.getItem(styleKey)
-let selectedStyle = Object.hasOwn(styles, savedStyle) ? savedStyle : 'glass'
-const glassSheet = document.createElement('style')
-glassSheet.textContent = liquidGlassStyles
-glassSheet.media = selectedStyle === 'glass' ? 'all' : 'not all'
-document.head.append(glassSheet)
+let selectedStyle = Object.hasOwn(styles, savedStyle) ? savedStyle : 'mac'
+const themeSheet = document.createElement('style')
+themeSheet.textContent = themeCss[selectedStyle]
+document.head.append(themeSheet)
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#dialog')
@@ -365,7 +366,7 @@ document.addEventListener('change', async event => {
     const style = event.target.value
     if (!Object.hasOwn(styles, style)) return
     selectedStyle = style
-    glassSheet.media = style === 'glass' ? 'all' : 'not all'
+    themeSheet.textContent = themeCss[style]
     localStorage.setItem(styleKey, style)
     return
   }
