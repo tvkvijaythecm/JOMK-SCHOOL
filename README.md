@@ -17,13 +17,41 @@ Open the URL printed by Vite. Run `npm run build` to create the static productio
 
 1. On the temporary login screen, choose **Parents** and continue. Select **Register parent**, or explore the preloaded family on the parent dashboard.
 2. Select **Buy points**, enter 10 points, generate the RM10 QR, and select **Simulate payment**. The parent wallet receives 10 points.
-3. Select **Add child**, enter the student’s school details, and upload a sample photo. Download the static QR and allocate points to that card.
+3. Select **Add child**, enter the student’s school details, and upload a sample photo. Use **Print** or **Download** (PNG or PDF) below the QR, then allocate points to that card.
 4. Select **Switch account**, then choose **Merchant** in the same browser. Upload the downloaded QR image, scan with a permitted camera, or enter the card code shown below the QR.
 5. Enter food quantities and complete the purchase. **Sales records** shows the food and prices, student, class, school, parent name, and phone number. Return to the parent portal to see the updated child balance and activity.
 
 Choose **Jomkumpul** on the login screen to review the demo account, student cards, pending payments, transaction history, and sales. Role selection is temporary and uses no credentials.
 
+Parents see a low-points alert when the parent wallet drops below 49 points.
+
 The payment QR is for simulation. The mockup stores one family and its checkout history in the current browser. Registration starts a fresh demo, and the three portals share browser storage. Camera scanning requires a secure browser context and camera permission. Use sample details and photos.
+
+## Canteen menu
+
+Open **Merchant → Canteen menu** to add, edit, or remove food items and set prices in RM. Checkout uses the current menu. If the selected items change in another tab, review the updated total before charging. Sales records retain the names and prices charged on each purchase.
+
+## Portal communication
+
+Open **Messages** in Jomkumpul, Parents, or Merchant and choose another portal. Use **Send message** for a conversation or **Send notification** to highlight an announcement. The recipient can open the same conversation to reply. The unread badge clears for that conversation when they read it.
+
+The demo stores conversations in the browser. Use **Switch account** to try both sides in one tab, or open the same site in two tabs and choose different roles to see messages and unread counts update. This setup supports in-app messages and notifications within the same browser profile.
+
+## Lost QR replacement
+
+In **Parents → My children → QR Lost/Replacement**, choose **Request replacement**, select the child, give a reason and send the request. The child’s existing QR stays active while the request is pending.
+
+In **Jomkumpul → Accounts → QR replacement requests**, review the request and approve or decline it. Approval issues a new code for the existing account and invalidates the previous QR, including a code already scanned for a pending checkout. Balances and purchase history are retained. Parents can see the decision and download the current QR once it is approved.
+
+## Help chat
+
+Parents and Merchant can open **Help chat** and choose a suggested question or type their own. The mockup replies using built-in answers about QR cards, points, checkout, and messages. Use **Open Messages** for other questions.
+
+## School suggestions
+
+In **Add child**, choose **Use my location** to see mapped schools within 15 km. The browser asks for permission. Typing in the School field filters the suggestions, with the nearest matches first. Parents can also enter a school name manually.
+
+The picker uses [OpenStreetMap](https://www.openstreetmap.org/copyright) via Overpass. Only a rounded map location is sent to the service. Distance sorting uses the exact coordinates in the browser. Availability depends on the public service and local map coverage. Location access requires HTTPS or localhost.
 
 ## Official branding
 
