@@ -15,21 +15,39 @@ Open the URL printed by Vite. Run `npm run build` to create the static productio
 
 ## Try the complete flow
 
-1. On the temporary login screen, choose **Parents** and continue. Select **Register parent**, or explore the preloaded family on the parent dashboard.
+1. On the sign-in screen, choose **Parents**. Register a parent on the first visit, then log in with the registered email.
 2. Select **Buy points**, enter 10 points, generate the RM10 QR, and select **Simulate payment**. The parent wallet receives 10 points.
 3. Select **Add child**, enter the student’s school details, and upload a sample photo. Use **Print** or **Download** (PNG or PDF) below the QR, then allocate points to that card.
-4. Select **Switch account**, then choose **Merchant** in the same browser. Upload the downloaded QR image, scan with a permitted camera, or enter the card code shown below the QR.
-5. Enter food quantities and complete the purchase. **Sales records** shows the food and prices, student, class, school, parent name, and phone number. Return to the parent portal to see the updated child balance and activity.
+4. Select **Switch account**, then choose **Merchant** in the same browser. Register the company and upload a sample SSM document if prompted. Log in with the registered email, then upload the downloaded QR image, scan with a permitted camera, or enter the card code shown below the QR.
+5. Tap each food item once per serving and complete the purchase. **Sales records** shows the food and prices, student, class, school, parent name, and phone number. Return to the parent portal to see the updated child balance and activity.
 
-Choose **Jomkumpul** on the login screen to review the demo account, student cards, pending payments, transaction history, and sales. Role selection is temporary and uses no credentials.
+Choose **Jomkumpul** on the login screen to review the demo account, student cards, pending payments, transaction history, and sales. Jomkumpul uses the demo role selector.
 
 Parents see a low-points alert when the parent wallet drops below 49 points.
 
-The payment QR is for simulation. The mockup stores one family and its checkout history in the current browser. Registration starts a fresh demo, and the three portals share browser storage. Camera scanning requires a secure browser context and camera permission. Use sample details and photos.
+The payment QR is for simulation. The mockup stores one family and its checkout history in the current browser. Parent registration starts an empty family account on a fresh browser. Existing demo wallet and sales data are carried forward when registering an older workspace. The three portals share browser storage. Camera scanning requires a secure browser context and camera permission. Use sample details and photos.
+
+## Portal registration
+
+Parents and Merchant register before they can enter their portals. Use the matching registered email to log in. A merchant must attach an SSM registration in PDF or JPEG strictly under 5 MB. In **Jomkumpul → Accounts**, the Merchant workspace shows the submitted file and a download button.
+
+Registration and the SSM file stay in the current browser. Use sample documents to test the demo.
 
 ## Canteen menu
 
-Open **Merchant → Canteen menu** to add, edit, or remove food items and set prices in RM. Checkout uses the current menu. If the selected items change in another tab, review the updated total before charging. Sales records retain the names and prices charged on each purchase.
+Open **Merchant → Settings** to enable the food menu and add, edit, or remove items by category, with prices in RM. Tap a food or drink at checkout once per serving. When the menu is off, enter the item name and price manually. Settings keep the saved menu ready to enable again. Sales records retain the names and prices charged on each purchase.
+
+## Sales reports and parent search
+
+In **Merchant → Sales records**, select a Malaysia date to see the day's orders and total. **Download PDF** generates the report when clicked. **View** on any sales row opens its receipt with the student, parent contact, and recorded line items. **View daily sales** in Settlements opens the corresponding date.
+
+In **Jomkumpul → Dashboard** or **Accounts**, use **Find a parent** and search by name or phone number to show the matching account and its child QR cards.
+
+## Daily sales settlements
+
+In **Merchant → Settlements**, review a day’s completed sales and submit the points to Jomkumpul. Each submission starts as **Pending**. **Jomkumpul → Settlements** can keep it pending, approve it, or reject it, with an optional note. Both portals show the same decision in Submission history.
+
+Sales already pending or approved are excluded from new submissions. Rejected sales can be submitted again. Sales are grouped by Malaysia date, and approval records the decision in the demo.
 
 ## Portal communication
 

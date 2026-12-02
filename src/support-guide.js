@@ -40,7 +40,7 @@ export const supportGuide = {
     {
       question: 'How do I complete a purchase?',
       keywords: ['complete', 'checkout', 'purchase', 'menu', 'food', 'quantity', 'order', 'charge'],
-      answer: 'Find the student card, enter the food quantities and review the total. Choose Complete purchase to deduct the points and save the sale.',
+      answer: 'Find the student card, then tap each menu item once per serving. If the menu is off, enter the item and price. Review the total and choose Complete purchase.',
     },
     {
       question: 'What if the card has too few points?',
@@ -50,7 +50,7 @@ export const supportGuide = {
     {
       question: 'How do I manage the canteen menu?',
       keywords: ['manage menu', 'add item', 'edit item', 'remove item', 'edit menu', 'change price'],
-      answer: 'Open Canteen menu. Select Add item to enter a name and price, or choose Edit or Remove on an existing item. Checkout uses the updated menu and previous sales keep their original prices.',
+      answer: 'Open Settings and turn on Enable food menu. Select Add item to give it a category, name and price. Edit or remove items in the same section. Turn the menu off if you prefer to enter items manually at checkout.',
     },
     {
       question: 'Where can I check past sales?',

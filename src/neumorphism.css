@@ -40,7 +40,7 @@
   box-shadow: var(--recessed);
 }
 th { background: #efded9; }
-.menu-row, .activity-item + .activity-item, td { border-color: var(--line); }
+.activity-item + .activity-item, td { border-color: var(--line); }
 
 .wallet-card {
   background:

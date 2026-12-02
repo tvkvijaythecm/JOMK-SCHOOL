@@ -16,19 +16,24 @@ const demo = {
   ],
   sales: [{ id: 'SALE-DEMO', child: 'Saravanan', classroom: '4 Bestari', school: 'SJK Tamil Simpang Lima', parent: 'Ramesh', phone: '012-555 0142', items: [{ name: 'Nasi lemak', price: 4, quantity: 1 }], total: 4, date: '2026-11-30T02:30:00Z' }],
   pending: null,
+  canteenMenuEnabled: true,
   canteenMenu: [
-    { id: 'nasi-lemak', name: 'Nasi lemak', price: 4, revision: 0 },
-    { id: 'fried-noodles', name: 'Fried noodles', price: 4.5, revision: 0 },
-    { id: 'chicken-rice', name: 'Chicken rice', price: 5, revision: 0 },
-    { id: 'sandwich', name: 'Sandwich', price: 3, revision: 0 },
-    { id: 'milo', name: 'Milo', price: 2, revision: 0 },
-    { id: 'mineral-water', name: 'Mineral water', price: 1, revision: 0 },
+    { id: 'nasi-lemak', name: 'Nasi lemak', price: 4, category: 'Food', revision: 0 },
+    { id: 'fried-noodles', name: 'Fried noodles', price: 4.5, category: 'Food', revision: 0 },
+    { id: 'chicken-rice', name: 'Chicken rice', price: 5, category: 'Food', revision: 0 },
+    { id: 'sandwich', name: 'Sandwich', price: 3, category: 'Food', revision: 0 },
+    { id: 'milo', name: 'Milo', price: 2, category: 'Drinks', revision: 0 },
+    { id: 'mineral-water', name: 'Mineral water', price: 1, category: 'Drinks', revision: 0 },
   ],
 }
 function loadData() {
   const saved = JSON.parse(localStorage.getItem(workspaceStorageKey))
   if (!saved) return structuredClone(demo)
+  saved.canteenMenuEnabled ??= demo.canteenMenuEnabled
   saved.canteenMenu ??= structuredClone(demo.canteenMenu)
+  for (const item of saved.canteenMenu) {
+    item.category ??= demo.canteenMenu.find(entry => entry.id === item.id)?.category ?? 'Food'
+  }
   if (saved.parent.name !== 'Nur Aisyah' || saved.parent.email !== demo.parent.email || saved.parent.phone !== demo.parent.phone) return saved
 
   const previousNames = new Map([['Adam Hakim', 'Saravanan'], ['Sofia Hana', 'Pallavi']])

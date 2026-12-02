@@ -45,7 +45,7 @@ body {
 }
 .child-balance, .student { background: #fff7; box-shadow: inset 0 1px 4px #a64a6a12; }
 .guide-icon { background: #ffe4d4; color: #943507; }
-.activity-item + .activity-item, .menu-row, td { border-color: var(--line); }
+.activity-item + .activity-item, td { border-color: var(--line); }
 th { background: #fff1f4; }
 
 .wallet-card {
