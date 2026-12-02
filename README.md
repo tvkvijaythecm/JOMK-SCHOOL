@@ -37,11 +37,15 @@ Open **Messages** in Jomkumpul, Parents, or Merchant and choose another portal. 
 
 The demo stores conversations in the browser. Use **Switch account** to try both sides in one tab, or open the same site in two tabs and choose different roles to see messages and unread counts update. This setup supports in-app messages and notifications within the same browser profile.
 
+## Daily spending limits
+
+In **Parents → My children**, use **Daily limit** on a child’s card. Leave the amount blank for no limit or enter 0 to pause paid purchases. Checkout counts completed sales for that child and blocks purchases above the remaining allowance. Usage starts over at midnight Malaysia time. Allocating points or replacing a QR keeps the child’s daily limit and spending history.
+
 ## Lost QR replacement
 
-In **Parents → My children → QR Lost/Replacement**, choose **Request replacement**, select the child, give a reason and send the request. The child’s existing QR stays active while the request is pending.
+In **Parents → My children → QR Lost/Replacement**, select the child, turn on the kill switch and select **Replace QR**. The new code is ready immediately. The old QR stops working, including at a checkout where it was already scanned. The child keeps their account, points and purchase history.
 
-In **Jomkumpul → Accounts → QR replacement requests**, review the request and approve or decline it. Approval issues a new code for the existing account and invalidates the previous QR, including a code already scanned for a pending checkout. Balances and purchase history are retained. Parents can see the decision and download the current QR once it is approved.
+Parents can print or download the new QR. Jomkumpul can view replacement history in **Accounts**.
 
 ## Help chat
 

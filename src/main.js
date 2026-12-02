@@ -8,9 +8,10 @@ import '@fontsource-variable/dm-sans/wght.css'
 import '@fontsource-variable/manrope/wght.css'
 import { data, update, log, money, points, dateLabel, round, cardCode, findStudentByCode, refreshWorkspace, workspaceStorageKey, currentParentAccountId, escapeHtml as e } from './store.js'
 import { roles, messagePrefix, messagePeers, getMessages, sendMessage, markMessagesRead, renderThread } from './messages.js'
-import { replacementRequests, requestReplacement, reviewReplacement, replacementSection, replacementForm, reviewForm } from './qr-replacements.js'
+import { replaceQr, replacementSection, replacementForm } from './qr-replacements.js'
 import { saveMenuItem, removeMenuItem, menuList, menuItemForm, removeMenuItemForm } from './canteen-menu.js'
 import { printQr, downloadQrPng, downloadQrPdf } from './qr-output.js'
+import { dailySpending, saveDailyLimit, spendingDay } from './daily-limits.js'
 import { schoolField, setupSchoolPicker } from './school-picker.js'
 import { supportChatMarkup, setupSupportChat } from './support-chat.js'
 import { isHelpRole } from './support-guide.js'
@@ -46,6 +47,7 @@ let scannedCode = ''
 let stream
 let frame
 let toastTimer
+let lastSpendingDay
 const icon = name => `<i data-lucide="${name}" aria-hidden="true"></i>`
 const btn = (label, action, glyph, style = 'primary', id = '') => `<button type="button" class="button ${style}" data-action="${action}" ${id ? `data-id="${e(id)}"` : ''}>${glyph ? icon(glyph) : ''}${label}</button>`
 const photo = (child, cls = 'avatar') => child.photo ? `<img class="${cls}" src="${e(child.photo)}" alt="">` : `<span class="${cls} initials">${e(child.name.slice(0, 1))}</span>`
@@ -60,12 +62,32 @@ const icons = {
   Sparkles, Plus, ShoppingBag, ArrowRight, Camera, Check, ChevronRight, UserRound, X, Download, Printer, LogOut, MessageSquare, Bell, Send,
 }
 const paintIcons = () => createIcons({ icons })
+function refreshDailySpending(now = new Date()) {
+  for (const label of app.querySelectorAll('[data-daily-child]')) {
+    const child = data.children.find(item => item.id === label.dataset.dailyChild)
+    label.hidden = !child || (portal === 'merchant' && child.dailyLimit == null)
+    if (label.hidden) continue
+    const { spent, remaining } = dailySpending(child, data.sales, now)
+    if (portal === 'merchant') {
+      label.textContent = `${points(remaining)} pts left under today’s limit`
+    } else if (remaining === null) {
+      label.textContent = `${points(spent)} pts used today · No daily limit`
+    } else {
+      label.textContent = `${points(spent)} of ${points(child.dailyLimit)} pts used today · ${points(remaining)} pts left`
+    }
+  }
+}
 function updatePortalClock() {
   const clock = app.querySelector('#portal-clock')
   if (!clock) return
   const now = new Date()
   clock.dateTime = now.toISOString()
   clock.textContent = `${portalClockFormat.format(now)} MYT`
+  const day = spendingDay(now)
+  if (day !== lastSpendingDay) {
+    lastSpendingDay = day
+    refreshDailySpending(now)
+  }
 }
 function notify(message) {
   const toast = document.querySelector('#toast')
@@ -115,7 +137,8 @@ function childCards(canAllocate = true) {
   return `<div class="child-grid">${data.children.map(child => `<article class="child-card">
     <div class="child-head">${photo(child)}<div><h3>${e(child.name)}</h3><p>${e(child.classroom)} · ${e(child.school)}</p></div></div>
     <div class="child-balance"><span>Card balance</span><strong>${points(child.balance)} <small>pts</small></strong></div>
-    <div class="child-actions">${btn('View QR', 'qr', 'qr-code', 'outline', child.id)}${canAllocate ? btn('Allocate', 'allocate', 'arrow-up-right', 'soft', child.id) : ''}</div>
+    ${canAllocate ? `<p class="daily-spending" data-daily-child="${e(child.id)}"></p>` : ''}
+    <div class="child-actions">${btn('View QR', 'qr', 'qr-code', 'outline', child.id)}${canAllocate ? btn('Allocate', 'allocate', 'arrow-up-right', 'soft', child.id) + btn('Daily limit', 'daily-limit', '', 'outline', child.id) : ''}</div>
   </article>`).join('')}</div>`
 }
 function activity(limit = Infinity, entries = data.activity) {
@@ -142,7 +165,7 @@ function checkout() {
     <form id="scan-form"><label>Card code<input name="code" placeholder="e.g. JK-RAJAN" required value="${e(scannedCode)}"></label><div class="form-actions"><button class="button primary">${icon('scan-line')} Find card</button>${btn('Use camera', 'camera', 'camera', 'outline')}</div></form>
     <div id="camera-area" hidden><video playsinline muted></video></div>
     <label class="upload-label">Scan a QR image<input id="scan-file" type="file" accept="image/*"></label>
-    ${child ? `<div class="student">${photo(child)}<div><h3>${e(child.name)}</h3><p>${e(child.classroom)} · ${e(child.school)}</p><strong>${points(child.balance)} pts available</strong></div></div>` : ''}</article>
+    ${child ? `<div class="student">${photo(child)}<div><h3>${e(child.name)}</h3><p>${e(child.classroom)} · ${e(child.school)}</p><strong>${points(child.balance)} pts available</strong><p class="daily-spending" data-daily-child="${e(child.id)}" hidden></p></div></div>` : ''}</article>
     <article class="panel"><h2>Food order</h2><form id="order-form">
     ${data.canteenMenu.length ? `<div class="menu">${data.canteenMenu.map(item => `<label class="menu-row"><span>${e(item.name)}<small>${money(item.price)}</small></span><input type="number" min="0" max="99" step="1" value="0" name="quantity" data-menu-id="${e(item.id)}" data-price="${item.price}" data-revision="${item.revision}" aria-label="${e(item.name)} quantity"></label>`).join('')}</div>` : '<p>Add food items in Canteen menu before taking an order.</p>'}
     <div class="order-total"><strong>Total</strong><strong id="order-total">RM0.00</strong></div><button class="button primary full" ${child && data.canteenMenu.length ? '' : 'disabled'}>${icon('check')} Complete purchase</button></form></article></div>`
@@ -202,9 +225,7 @@ function adminDashboard() {
     ['Confirmed top-ups', money(data.activity.filter(item => item.kind === 'topup').reduce((sum, item) => sum + item.amount, 0)), 'arrow-up-right'],
     ['Canteen sales', money(data.sales.reduce((sum, sale) => sum + sale.total, 0)), 'receipt-text'],
   ]
-  const pending = replacementRequests(data).filter(item => item.status === 'pending').length
-  return heading('JOMKUMPUL PORTAL', 'Operations dashboard', 'Monitor the parent wallet, student cards, and merchant sales in this demo.',
-    pending ? btn(`Review QR requests (${pending})`, 'show-qr-requests', 'qr-code', 'outline') : '') +
+  return heading('JOMKUMPUL PORTAL', 'Operations dashboard', 'Monitor the parent wallet, student cards, and merchant sales in this demo.') +
     `<div class="stat-grid">${stats.map(([label, value, glyph]) => `<article class="panel stat"><span class="activity-icon">${icon(glyph)}</span><p>${label}</p><strong>${value}</strong></article>`).join('')}</div>
     <section><div class="section-title"><h2>Recent transactions</h2>${btn('View all', 'nav', 'arrow-right', 'text', 'transactions')}</div>${activity(4)}</section>`
 }
@@ -305,6 +326,7 @@ function render() {
     ${btn('Switch account', 'logout', 'log-out', 'outline')}</div></header>
     <main>${portal === 'parent' ? lowWalletAlert() : ''}${pages[page]()}</main><footer><span>Jomkumpul School</span><time id="portal-clock"></time></footer></div>`
   updatePortalClock()
+  refreshDailySpending()
   refreshLowWalletAlert()
   paintIcons()
   refreshMessages({ resetScroll: true })
@@ -336,8 +358,8 @@ async function showCard(child) {
         <button type="button" class="button soft" data-action="download-pdf" data-id="${e(child.id)}" aria-label="Download PDF">PDF</button>
       </div>
     </details>`
-  const requestLink = portal === 'parent' ? `<div class="form-actions center">${btn('QR Lost/Replacement', 'request-qr', '', 'text', child.id)}</div>` : ''
-  modal('School QR card', `<div class="qr-block">${photo(child)}<strong>${e(child.name)}</strong><small>${e(child.classroom)} · ${e(child.school)}</small>${child.year ? `<small>Year / Form ${e(child.year)}</small>` : ''}<canvas id="student-qr" data-card-id="${e(child.id)}" data-code="${e(code)}" aria-label="Student QR card"></canvas><code>${e(code)}</code><small>${points(child.balance)} pts available</small></div><div class="form-actions center qr-output-actions">${actions}</div>${requestLink}`)
+  const replacementLink = portal === 'parent' ? `<div class="form-actions center">${btn('QR Lost/Replacement', 'replace-qr', '', 'text', child.id)}</div>` : ''
+  modal('School QR card', `<div class="qr-block">${photo(child)}<strong>${e(child.name)}</strong><small>${e(child.classroom)} · ${e(child.school)}</small>${child.year ? `<small>Year / Form ${e(child.year)}</small>` : ''}<canvas id="student-qr" data-card-id="${e(child.id)}" data-code="${e(code)}" aria-label="Student QR card"></canvas><code>${e(code)}</code><small>${points(child.balance)} pts available</small></div><div class="form-actions center qr-output-actions">${actions}</div>${replacementLink}`)
   await QRCode.toCanvas(dialog.querySelector('#student-qr'), code, { width: 210 })
 }
 function normalizedName(name) {
@@ -490,24 +512,12 @@ document.addEventListener('click', async event => {
           navigate(portal, 'messages')
         })
         return
-      case 'show-qr-requests':
-        if (portal !== 'admin') return
-        navigate(portal, 'accounts')
-        document.querySelector('#qr-replacements').scrollIntoView({ block: 'start' })
-        return
-      case 'request-qr':
+      case 'replace-qr':
         if (portal !== 'parent') return
         refreshWorkspace()
-        if (!data.children.length) return notify('Add a child before requesting a replacement.')
+        if (!data.children.length) return notify('Add a child before replacing a QR.')
         if (id && !data.children.some(item => item.id === id)) return notify('The child account is no longer available.')
         return modal('QR Lost/Replacement', replacementForm(data, id))
-      case 'review-qr': {
-        if (portal !== 'admin') return
-        refreshWorkspace()
-        const request = replacementRequests(data).find(item => item.id === id && item.status === 'pending')
-        if (!request) return notify('This request is no longer pending.')
-        return modal('Review QR replacement', reviewForm(request))
-      }
       case 'close': return dialog.close()
       case 'buy': return await buy()
       case 'cancel-payment':
@@ -533,6 +543,20 @@ document.addEventListener('click', async event => {
         modal('Add child', `<p>Create a reusable QR card for your child.</p><form id="child-form">${field('Child’s full name', 'name', 'text', 'maxlength="80"')}${schoolField}<div class="fields">${field('Class', 'classroom', 'text', 'maxlength="50"')}${field('Year / Form', 'year', 'text', 'maxlength="25"')}</div>${field('Child’s photo', 'photo', 'file', 'accept="image/*"')}${submit('Create QR card')}</form>`)
         setupSchoolPicker(dialog.querySelector('.school-picker'), data.children.map(child => child.school))
         return
+      case 'daily-limit': {
+        if (portal !== 'parent') return
+        refreshWorkspace()
+        const child = data.children.find(item => item.id === id)
+        if (!child) return notify('The child account is no longer available.')
+        const { spent } = dailySpending(child, data.sales)
+        return modal('Daily spending limit', `<p>${e(child.name)} has used ${points(spent)} pts today. Spending resets at midnight Malaysia time.</p>
+          <form id="daily-limit-form" data-id="${e(id)}" data-parent-id="${e(data.parent.id ?? 'demo-parent')}">
+            <label>Daily limit (points)<input name="limit" type="number" inputmode="decimal" min="0" step="0.01"
+              value="${child.dailyLimit ?? ''}" aria-describedby="daily-limit-hint"></label>
+            <p id="daily-limit-hint">Leave blank for no limit, or enter 0 to pause paid purchases.</p>
+            ${submit('Save limit')}
+          </form>`)
+      }
       case 'allocate': {
         const child = data.children.find(item => item.id === id)
         if (!child) return notify('The child account is no longer available.')
@@ -574,6 +598,12 @@ document.addEventListener('input', event => {
   if (form?.id === 'order-form') document.querySelector('#order-total').textContent = money(total(currentOrder(form)))
 })
 document.addEventListener('change', async event => {
+  const form = event.target.form
+  if (form?.id === 'replace-qr-form') {
+    if (event.target.name === 'child') form.elements.confirm.checked = false
+    form.querySelector('[type="submit"]').disabled = !form.elements.child.value || !form.elements.confirm.checked
+    return
+  }
   if (event.target.id === 'style-version') {
     const style = event.target.value
     if (!Object.hasOwn(styles, style)) return
@@ -639,15 +669,30 @@ document.addEventListener('submit', async event => {
       case 'remove-menu-item-form':
         await removeMenuItem(portal, form.dataset.id, Number(form.dataset.revision))
         return finish('Food item removed from the menu.')
-      case 'request-qr-form':
-        await requestReplacement(portal, form.dataset.parentId, value('child'), value('reason'), value('details'))
-        if (page !== 'children') navigate(portal, 'children')
-        finish('QR replacement request sent to Jomkumpul.')
-        document.querySelector('#qr-replacements').scrollIntoView({ block: 'start' })
-        return
-      case 'review-qr-form':
-        await reviewReplacement(portal, form.dataset.id, value('decision'), value('note'))
-        return finish(value('decision') === 'approved' ? 'Replacement QR issued.' : 'Replacement request declined.')
+      case 'replace-qr-form': {
+        const childId = value('child')
+        await replaceQr(portal, {
+          parentId: form.dataset.parentId, childId,
+          previousCode: form.elements.child.selectedOptions[0]?.dataset.code,
+          confirmed: values.confirm === 'on', reason: value('reason'), detail: value('details'),
+        })
+        if (portal !== 'parent') return
+        if (!dialog.open || !form.isConnected) {
+          render()
+          return
+        }
+        navigate(portal, 'children')
+        const child = data.children.find(item => item.id === childId)
+        if (!child) {
+          dialog.close()
+          return notify('The child account is no longer available.')
+        }
+        await showCard(child)
+        const title = dialog.querySelector('#dialog-title')
+        title.tabIndex = -1
+        title.focus()
+        return notify('New QR ready. The old code no longer works.')
+      }
       case 'register-form':
         if (!value('name') || !/^\d{7,15}$/.test(value('phone').replace(/[\s+()-]/g, ''))) throw new Error('Enter a name and a valid phone number.')
         await update(state => Object.assign(state, {
@@ -680,6 +725,11 @@ document.addEventListener('submit', async event => {
         render()
         return await showCard(data.children.find(child => child.id === id))
       }
+      case 'daily-limit-form': {
+        const rawLimit = value('limit')
+        await saveDailyLimit(portal, { parentId: form.dataset.parentId, childId: form.dataset.id, rawLimit })
+        return finish(rawLimit === '' ? 'Daily limit removed.' : 'Daily limit saved.')
+      }
       case 'allocate-form': {
         const amount = Number(values.amount)
         let childName
@@ -710,8 +760,13 @@ document.addEventListener('submit', async event => {
           })
           const amount = total(items)
           if (child.balance < amount) throw new Error('The student card has insufficient points.')
+          const now = new Date()
+          const { remaining } = dailySpending(child, state.sales, now)
+          if (remaining !== null && amount > remaining) {
+            throw new Error(`Daily limit exceeded. This child has ${points(remaining)} pts left today.`)
+          }
           child.balance = round(child.balance - amount)
-          state.sales.unshift({ id: crypto.randomUUID(), child: child.name, classroom: child.classroom, school: child.school, parent: state.parent.name, phone: state.parent.phone, items, total: amount, date: new Date().toISOString() })
+          state.sales.unshift({ id: crypto.randomUUID(), childId: child.id, child: child.name, classroom: child.classroom, school: child.school, parent: state.parent.name, phone: state.parent.phone, items, total: amount, date: now.toISOString() })
           log(state, 'sale', 'Canteen purchase', `${child.name} · ${items.map(item => item.name).join(', ')}`, -amount)
         })
         scannedCode = ''
@@ -734,6 +789,7 @@ window.addEventListener('storage', event => {
     refreshWorkspace()
     if (!portal) return
     refreshLowWalletAlert()
+    refreshDailySpending()
     if (currentParentAccountId() !== messageParentId) {
       if (portal === 'parent') messageDrafts.clear()
       else messageDrafts.delete('parent')

@@ -3,7 +3,7 @@ export const supportGuide = {
     {
       question: 'What if my child loses their QR?',
       keywords: ['lost', 'lost qr', 'lost my', 'lost the', 'misplaced', 'damaged', 'replacement', 'replace'],
-      answer: 'Open My children and find QR Lost/Replacement. Choose Request replacement, select your child and send the request. Jomkumpul reviews it. Approval replaces the current QR and keeps the child’s balance.',
+      answer: 'Open My children and find QR Lost/Replacement. Select your child, turn on the kill switch and select Replace QR. The old code stops working immediately and your child keeps their balance.',
     },
     {
       question: 'How do I create a child QR card?',
