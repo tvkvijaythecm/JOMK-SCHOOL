@@ -1,11 +1,12 @@
+import { locale, t } from './i18n.js'
 import { spendingDay } from './daily-limits.js'
 import { escapeHtml as e, money, round } from './store.js'
 
-const malaysiaDateTime = new Intl.DateTimeFormat('en-MY', {
+const malaysiaDateTime = () => new Intl.DateTimeFormat(locale(), {
   timeZone: 'Asia/Kuala_Lumpur', dateStyle: 'medium', timeStyle: 'short',
 })
 
-export const saleDateTime = date => malaysiaDateTime.format(new Date(date))
+export const saleDateTime = date => malaysiaDateTime().format(new Date(date))
 
 export function groupSalesByDay(sales) {
   const days = new Map()
@@ -23,14 +24,14 @@ export function groupSalesByDay(sales) {
 
 export function saleReceipt(sale) {
   return `<div class="sale-receipt">
-    <div class="receipt-reference"><time datetime="${e(sale.date)}">${saleDateTime(sale.date)} MYT</time><small>Order ${e(sale.id)}</small></div>
+    <div class="receipt-reference"><time datetime="${e(sale.date)}">${t('{0} MYT', [saleDateTime(sale.date)])}</time><small>${t('Order {0}', [e(sale.id)])}</small></div>
     <dl class="receipt-details">
-      <div><dt>Student</dt><dd>${e(sale.child)}</dd><dd><small>${e(sale.classroom)} · ${e(sale.school)}</small></dd></div>
-      <div><dt>Parent</dt><dd>${e(sale.parent)}</dd><dd><small>${e(sale.phone)}</small></dd></div>
+      <div><dt>${t('Student')}</dt><dd>${e(sale.child)}</dd><dd><small>${e(sale.classroom)} · ${e(sale.school)}</small></dd></div>
+      <div><dt>${t('Parent')}</dt><dd>${e(sale.parent)}</dd><dd><small>${e(sale.phone)}</small></dd></div>
     </dl>
-    <ul class="receipt-lines" aria-label="Order items">
+    <ul class="receipt-lines" aria-label="${t('Order items')}">
       ${sale.items.map(item => `<li><span><strong>${e(item.name)}</strong><small>${item.quantity} × ${money(item.price)}</small></span><span>${money(round(item.price * item.quantity))}</span></li>`).join('')}
     </ul>
-    <div class="receipt-total"><strong>Total paid</strong><strong>${money(sale.total)}</strong></div>
+    <div class="receipt-total"><strong>${t('Total paid')}</strong><strong>${money(sale.total)}</strong></div>
   </div>`
 }

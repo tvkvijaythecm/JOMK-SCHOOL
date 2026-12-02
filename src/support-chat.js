@@ -1,19 +1,20 @@
+import { t } from './i18n.js'
 import { escapeHtml as e } from './store.js'
 import { helpFromGuide, maxHelpQuestionLength, supportGuide } from './support-guide.js'
 
 export function supportChatMarkup(role) {
-  return `<p>Choose a suggested question or type your own.</p>
-    <div class="support-history" role="log" aria-label="Help chat replies" tabindex="0"></div>
-    <div class="support-prompts" aria-label="Suggested questions">
-      ${supportGuide[role].slice(0, 3).map(({ question }) => `<button type="button" class="button soft" data-help-question="${e(question)}">${e(question)}</button>`).join('')}
+  return `<p>${t('Choose a suggested question or type your own.')}</p>
+    <div class="support-history" role="log" aria-label="${t('Help chat replies')}" tabindex="0"></div>
+    <div class="support-prompts" aria-label="${t('Suggested questions')}">
+      ${supportGuide[role].slice(0, 3).map(({ question }) => `<button type="button" class="button soft" data-help-question="${e(t(question))}">${e(t(question))}</button>`).join('')}
     </div>
     <form id="support-form">
-      <label for="support-question">Your question</label>
+      <label for="support-question">${t('Your question')}</label>
       <textarea id="support-question" name="question" rows="2" maxlength="${maxHelpQuestionLength}" required></textarea>
       <p class="support-status" role="status"></p>
       <div class="form-actions">
-        <button class="button primary" type="submit">Ask</button>
-        <button class="button text" type="button" data-help-messages>Open Messages</button>
+        <button class="button primary" type="submit">${t('Ask')}</button>
+        <button class="button text" type="button" data-help-messages>${t('Open Messages')}</button>
       </div>
     </form>`
 }
@@ -41,12 +42,12 @@ export function setupSupportChat(dialog, role, openMessages) {
   function ask(question) {
     const text = question.trim()
     if (!text) {
-      status.textContent = 'Enter a question.'
+      status.textContent = t('Enter a question.')
       return
     }
     status.textContent = ''
-    addReply('You', text, true)
-    addReply('Help guide', helpFromGuide(role, text))
+    addReply(t('You'), text, true)
+    addReply(t('Help guide'), helpFromGuide(role, text))
     input.value = ''
   }
 

@@ -1,24 +1,25 @@
+import { t } from './i18n.js'
 import { escapeHtml as e } from './store.js'
 
 const nearbyRadiusKm = 15
 const mapEndpoint = 'https://overpass-api.de/api/interpreter'
 let cachedArea
 
-export const schoolField = `<div class="school-picker">
-  <label for="child-school">School</label>
+export const schoolField = () => `<div class="school-picker">
+  <label for="child-school">${t('School')}</label>
   <input id="child-school" name="school" type="text" maxlength="100" required autocomplete="off"
     role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="school-results" aria-describedby="school-status">
-  <ul id="school-results" class="school-results" role="listbox" aria-label="School suggestions" hidden></ul>
+  <ul id="school-results" class="school-results" role="listbox" aria-label="${t('School suggestions')}" hidden></ul>
   <div class="school-location">
-    <button type="button" class="button outline" data-school-location>Use my location</button>
+    <button type="button" class="button outline" data-school-location>${t('Use my location')}</button>
     <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
   </div>
-  <p id="school-status" class="school-status" role="status">Type a school name, or use your location to find nearby schools.</p>
+  <p id="school-status" class="school-status" role="status">${t('Type a school name, or use your location to find nearby schools.')}</p>
 </div>`
 
 function searchKey(name) {
-  return name.normalize('NFKD').toLocaleLowerCase('en-MY').replace(/\p{M}/gu, '')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  return name.normalize('NFKD').replace(/(\p{Script=Latin})\p{M}+/gu, '$1').normalize('NFC')
+    .toLocaleLowerCase('en-MY').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()
     .replace(/\b(?:sekolah jenis kebangsaan|s j k)\b/g, 'sjk')
     .replace(/\bsekolah kebangsaan\b/g, 'sk')
     .replace(/\bsekolah menengah kebangsaan\b/g, 'smk')
@@ -43,7 +44,7 @@ async function loadAreaSchools(location, signal) {
   const area = `${latitude},${longitude}`
   if (cachedArea?.id === area && cachedArea.expires > Date.now()) return cachedArea.schools
 
-  const query = `[out:json][timeout:12];nwr["amenity"="school"][~"^name(:ms|:en)?$"~"."](around:16000,${area});out center;`
+  const query = `[out:json][timeout:12];nwr["amenity"="school"][~"^name(:ms|:en|:ta)?$"~"."](around:16000,${area});out center;`
   const response = await fetch(mapEndpoint, {
     method: 'POST',
     body: new URLSearchParams({ data: query }),
@@ -54,9 +55,9 @@ async function loadAreaSchools(location, signal) {
   if (result.remark) throw new Error('School lookup incomplete')
   const schools = result.elements.flatMap(item => {
     const { tags = {}, center = item } = item
-    const name = (tags.name || tags['name:ms'] || tags['name:en'])?.trim()
+    const name = (tags.name || tags['name:ms'] || tags['name:en'] || tags['name:ta'])?.trim()
     if (!name || !Number.isFinite(center.lat) || !Number.isFinite(center.lon)) return []
-    const aliases = [tags['name:ms'], tags['name:en'], tags.alt_name, tags.short_name].filter(Boolean)
+    const aliases = [tags['name:ms'], tags['name:en'], tags['name:ta'], tags.alt_name, tags.short_name].filter(Boolean)
     return [{ name, aliases, latitude: center.lat, longitude: center.lon }]
   })
   cachedArea = { id: area, expires: Date.now() + 5 * 60 * 1000, schools }
@@ -110,13 +111,13 @@ export function setupSchoolPicker(picker, knownSchools) {
     active = -1
     matches = schoolSuggestions(knownSchools, nearby, location, input.value)
     list.innerHTML = matches.map(({ name, distance }, index) => `<li id="school-option-${index}" role="option" aria-selected="false" class="school-option" data-index="${index}">
-      <span>${e(name)}</span>${Number.isFinite(distance) ? `<small>${distance < 0.1 ? 'Under 100 m' : `${distance.toFixed(1)} km`}</small>` : ''}
+      <span>${e(name)}</span>${Number.isFinite(distance) ? `<small>${distance < 0.1 ? t('Under 100 m') : t('{0} km', [distance.toFixed(1)])}</small>` : ''}
     </li>`).join('')
     list.hidden = matches.length === 0
     input.setAttribute('aria-expanded', String(!list.hidden))
     input.removeAttribute('aria-activedescendant')
     status.textContent = !matches.length && location && nearby.length && input.value.trim()
-      ? 'No matching suggestions. You can enter the school name manually.'
+      ? t('No matching suggestions. You can enter the school name manually.')
       : message
   }
   const select = index => {
@@ -131,6 +132,8 @@ export function setupSchoolPicker(picker, knownSchools) {
   input.addEventListener('focus', render)
   input.addEventListener('click', () => { if (list.hidden) render() })
   picker.addEventListener('focusout', event => {
+    // Collapsing the list would move the close button before a mobile tap finishes.
+    if (event.relatedTarget?.matches('[data-action="close"]')) return
     if (!picker.contains(event.relatedTarget)) close()
   })
   list.addEventListener('mousedown', event => event.preventDefault())
@@ -162,23 +165,23 @@ export function setupSchoolPicker(picker, knownSchools) {
     if (locateButton.getAttribute('aria-busy') === 'true') return
     const setMessage = value => { message = status.textContent = value }
     if (!navigator.geolocation) {
-      setMessage('Location is unavailable. Enter the school name manually.')
+      setMessage(t('Location is unavailable. Enter the school name manually.'))
       return
     }
     locateButton.setAttribute('aria-busy', 'true')
-    setMessage('Getting your location…')
+    setMessage(t('Getting your location…'))
     try {
       const position = await new Promise((resolve, reject) => {
         navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 10000, maximumAge: 300000 })
       })
       if (!isOpen()) return
-      setMessage('Finding nearby schools…')
+      setMessage(t('Finding nearby schools…'))
       const schools = await loadAreaSchools(position.coords, controller.signal)
       if (!isOpen()) return
       location = position.coords
       nearby = schools
       const hasNearbySchools = nearby.some(school => distanceKm(location, school) <= nearbyRadiusKm)
-      setMessage(hasNearbySchools ? 'Nearby schools appear first. Distances are approximate.' : 'No mapped schools found within 15 km. Enter the school name manually.')
+      setMessage(hasNearbySchools ? t('Nearby schools appear first. Distances are approximate.') : t('No mapped schools found within 15 km. Enter the school name manually.'))
       if (picker.contains(document.activeElement)) {
         input.focus()
         render()
@@ -186,8 +189,8 @@ export function setupSchoolPicker(picker, knownSchools) {
     } catch (error) {
       if (!isOpen()) return
       setMessage(error.code === 1
-        ? 'Location access was denied. Enter the school name manually.'
-        : 'Nearby schools are unavailable right now. Enter the school name manually.')
+        ? t('Location access was denied. Enter the school name manually.')
+        : t('Nearby schools are unavailable right now. Enter the school name manually.'))
     } finally {
       locateButton.removeAttribute('aria-busy')
     }

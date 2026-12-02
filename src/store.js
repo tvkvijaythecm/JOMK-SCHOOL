@@ -1,5 +1,6 @@
-export const money = value => new Intl.NumberFormat('en-MY', { style: 'currency', currency: 'MYR' }).format(value)
-export const points = value => Number(value).toLocaleString('en-MY', { maximumFractionDigits: 2 })
+import { locale } from './i18n.js'
+export const money = value => new Intl.NumberFormat(locale(), { style: 'currency', currency: 'MYR' }).format(value)
+export const points = value => Number(value).toLocaleString(locale(), { maximumFractionDigits: 2 })
 export const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
 export const workspaceStorageKey = 'jomkumpul-school-v1'
 const demo = {
@@ -90,5 +91,5 @@ export async function update(change) {
 export function log(state, kind, title, detail, amount) {
   state.activity.unshift({ kind, title, detail, amount, date: new Date().toISOString() })
 }
-export const dateLabel = date => new Intl.DateTimeFormat('en-MY', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kuala_Lumpur' }).format(new Date(date))
+export const dateLabel = date => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kuala_Lumpur' }).format(new Date(date))
 export const round = value => Math.round(value * 100) / 100

@@ -1,8 +1,16 @@
+import { pdfText } from './pdf-text.js'
+import { language, t } from './i18n.js'
 import { jsPDF } from 'jspdf'
 import { saleDateTime } from './sales-reports.js'
 import { dateLabel, money, round } from './store.js'
 
-export function downloadDailySales(report) {
+export async function downloadDailySales(report) {
+  // Load Tamil glyphs for labels and names before the first line is drawn.
+  const tamil = /[\u0b80-\u0bff]/u
+  const hasTamil = report.sales.some(sale => [sale.child, sale.classroom, sale.school, ...sale.items.map(item => item.name)].some(value => tamil.test(value)))
+  if (language === 'ta' || hasTamil) {
+    await Promise.all(['400', '700'].map(weight => document.fonts.load(`${weight} 22px "Noto Sans Tamil Variable"`, 'தமிழ்')))
+  }
   const pdf = new jsPDF({ format: 'a4', compress: true })
   const pageWidth = 1120
   const pageHeight = 1584
@@ -10,36 +18,9 @@ export function downloadDailySales(report) {
   const inset = 64
   const right = pageWidth - inset
   const width = right - inset
-  const lineImage = document.createElement('canvas')
+  const text = pdfText(pdf, scale, width)
   let y = 0
   let pageNo = 0
-
-  function text(value, x, baseline, { size = 22, bold = false, align = 'left', maxWidth = width, color = '#271f26' } = {}) {
-    const line = String(value).replace(/[\u00a0\u202f]/g, ' ')
-    if (/[^\u0020-\u00ff]/.test(line)) {
-      // The browser shapes names that the built-in PDF font cannot render.
-      lineImage.width = Math.ceil(maxWidth * 2)
-      lineImage.height = Math.ceil(size * 4)
-      const ctx = lineImage.getContext('2d')
-      ctx.scale(2, 2)
-      ctx.font = `${bold ? '700' : '400'} ${size}px system-ui, sans-serif`
-      ctx.textAlign = align
-      ctx.fillStyle = color
-      ctx.fillText(line, align === 'right' ? maxWidth : 0, size, maxWidth)
-      pdf.addImage(lineImage, 'PNG', (align === 'right' ? x - maxWidth : x) * scale,
-        (baseline - size) * scale, maxWidth * scale, size * 2 * scale, undefined, 'FAST')
-      return
-    }
-
-    const fontSize = size * scale * 72 / 25.4
-    pdf.setFont('helvetica', bold ? 'bold' : 'normal')
-    pdf.setTextColor(color)
-    pdf.setFontSize(fontSize)
-    const availableWidth = maxWidth * scale
-    const textWidth = pdf.getTextWidth(line)
-    if (textWidth > availableWidth) pdf.setFontSize(fontSize * availableWidth / textWidth)
-    pdf.text(line, x * scale, baseline * scale, { align })
-  }
 
   function rule(baseline) {
     pdf.setFillColor('#e6d8df')
@@ -51,12 +32,12 @@ export function downloadDailySales(report) {
     pdf.setFillColor('#a21446')
     pdf.rect(0, 0, pageWidth * scale, 12 * scale, 'F')
     text('Jomkumpul School', inset, 75, { size: 23, bold: true, color: '#8e1745' })
-    text('Daily sales report', inset, 128, { size: 43, bold: true })
+    text(t('Daily sales report'), inset, 128, { size: 43, bold: true })
     const count = report.sales.length
-    text(`${dateLabel(report.date)} · ${count} ${count === 1 ? 'order' : 'orders'} · Malaysia time`, inset, 168, { maxWidth: width - 315 })
-    text(`Total ${money(report.cents / 100)}`, right, 168, { bold: true, align: 'right', maxWidth: 300 })
+    text(t('{0} · {1} {2} · Malaysia time', [dateLabel(report.date), count, t(count === 1 ? 'order' : 'orders')]), inset, 168, { maxWidth: width - 315 })
+    text(t('Total {0}', [money(report.cents / 100)]), right, 168, { bold: true, align: 'right', maxWidth: 300 })
     rule(191)
-    text(`Page ${pageNo}`, right, pageHeight - 43, { align: 'right', size: 17 })
+    text(t('Page {0}', [pageNo]), right, pageHeight - 43, { align: 'right', size: 17 })
     y = 229
   }
 
@@ -69,7 +50,7 @@ export function downloadDailySales(report) {
 
   startPage()
   for (const [index, sale] of report.sales.entries()) {
-    const order = `Order ${index + 1}`
+    const order = t('Order {0}', [index + 1])
     ensureSpace(155)
     text(`${order} · ${sale.child}`, inset, y, { bold: true, maxWidth: width - 220 })
     text(money(sale.total), right, y, { bold: true, align: 'right', maxWidth: 200 })
@@ -81,10 +62,10 @@ export function downloadDailySales(report) {
 
     for (const item of sale.items) {
       if (ensureSpace(33)) {
-        text(`${order} continued`, inset, y, { bold: true })
+        text(t('{0} continued', [order]), inset, y, { bold: true })
         y += 34
       }
-      text(`${item.quantity} × ${item.name} · ${money(item.price)} each`, inset + 16, y, { size: 20, maxWidth: width - 216 })
+      text(t('{0} × {1} · {2} each', [item.quantity, item.name, money(item.price)]), inset + 16, y, { size: 20, maxWidth: width - 216 })
       text(money(round(item.price * item.quantity)), right, y, { size: 20, align: 'right', maxWidth: 184 })
       y += 30
     }

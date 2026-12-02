@@ -1,3 +1,4 @@
+import { t } from './i18n.js'
 const databaseName = 'jomkumpul-school-merchant'
 const storeName = 'registration'
 const merchantKey = 'merchant'
@@ -29,12 +30,12 @@ async function withRegistrationStore(mode, action) {
 export const getMerchantRegistration = () => withRegistrationStore('readonly', store => store.get(merchantKey))
 
 async function ssmDocument(file) {
-  if (!file?.size) throw new Error('Upload your company’s SSM document.')
-  if (file.size >= maxSsmBytes) throw new Error('The SSM document must be under 5 MB.')
+  if (!file?.size) throw new Error(t('Upload your company’s SSM document.'))
+  if (file.size >= maxSsmBytes) throw new Error(t('The SSM document must be under 5 MB.'))
   const header = new Uint8Array(await file.slice(0, 5).arrayBuffer())
   const isPdf = String.fromCharCode(...header) === '%PDF-'
   const isJpeg = header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff
-  if (!isPdf && !isJpeg) throw new Error('Upload the SSM document as a PDF or JPEG.')
+  if (!isPdf && !isJpeg) throw new Error(t('Upload the SSM document as a PDF or JPEG.'))
   const type = isPdf ? 'application/pdf' : 'image/jpeg'
   const extension = isPdf ? '.pdf' : '.jpg'
   const name = (file.name.replace(/\.[^.]*$/, '').replace(/[/\\]/g, '_') || 'SSM') + extension
@@ -47,8 +48,8 @@ export async function registerMerchant({ company, email, phone, file }) {
   try {
     await withRegistrationStore('readwrite', store => store.add(account, merchantKey))
   } catch (error) {
-    if (error?.name === 'ConstraintError') throw new Error('A Merchant account is already registered. Close this form and log in.')
-    throw new Error('The SSM document could not be saved in this browser.')
+    if (error?.name === 'ConstraintError') throw new Error(t('A Merchant account is already registered. Close this form and log in.'))
+    throw new Error(t('The SSM document could not be saved in this browser.'))
   }
   return account
 }

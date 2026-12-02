@@ -1,3 +1,4 @@
+import { language, languages, locale, setLanguage, t } from './i18n.js'
 import QRCode from 'qrcode'
 import jsQR from 'jsqr'
 import { createIcons,
@@ -6,6 +7,7 @@ import { createIcons,
 } from 'lucide'
 import '@fontsource-variable/dm-sans/wght.css'
 import '@fontsource-variable/manrope/wght.css'
+import '@fontsource-variable/noto-sans-tamil/wght.css'
 import { data, update, log, money, points, dateLabel, round, cardCode, findStudentByCode, refreshWorkspace, workspaceStorageKey, currentParentAccountId, escapeHtml as e } from './store.js'
 import { roles, messagePrefix, messagePeers, getMessages, sendMessage, markMessagesRead, renderThread } from './messages.js'
 import { replaceQr, replacementSection, replacementForm } from './qr-replacements.js'
@@ -37,10 +39,11 @@ const themeSheet = document.createElement('style')
 themeSheet.textContent = themeCss[selectedStyle]
 document.head.append(themeSheet)
 
-const portalClockFormat = new Intl.DateTimeFormat('en-GB', {
+const clockFormat = () => new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : locale(), {
   timeZone: 'Asia/Kuala_Lumpur', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
 })
+let portalClockFormat = clockFormat()
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#dialog')
 const roleKey = 'jomkumpul-school-role'
@@ -52,6 +55,7 @@ let merchantAccount = null
 let page
 let salesReportDay = ''
 let parentSearchTerm = ''
+let transactionKind = 'all'
 let messagePeer
 const messageDrafts = new Map()
 let messageParentId
@@ -83,11 +87,11 @@ function refreshDailySpending(now = new Date()) {
     if (label.hidden) continue
     const { spent, remaining } = dailySpending(child, data.sales, now)
     if (portal === 'merchant') {
-      label.textContent = `${points(remaining)} pts left under today’s limit`
+      label.textContent = t('{0} pts left under today’s limit', [points(remaining)])
     } else if (remaining === null) {
-      label.textContent = `${points(spent)} pts used today · No daily limit`
+      label.textContent = t('{0} pts used today · No daily limit', [points(spent)])
     } else {
-      label.textContent = `${points(spent)} of ${points(child.dailyLimit)} pts used today · ${points(remaining)} pts left`
+      label.textContent = t('{0} of {1} pts used today · {2} pts left', [points(spent), points(child.dailyLimit), points(remaining)])
     }
   }
 }
@@ -117,6 +121,7 @@ function navigate(nextPortal, nextPage) {
     messageDrafts.clear()
     salesReportDay = ''
     parentSearchTerm = ''
+    transactionKind = 'all'
   }
   if (nextPortal !== 'merchant' || nextPage !== 'checkout') orderCart.clear()
   portal = nextPortal
@@ -129,10 +134,10 @@ function heading(kicker, title, subtitle, button = '') {
   return `<div class="page-heading"><div><div class="eyebrow">${kicker}</div><h1>${title}</h1><p>${subtitle}</p></div>${button}</div>`
 }
 function lowWalletAlert() {
-  return `<aside id="low-wallet-alert" aria-label="Wallet alert" hidden>
+  return `<aside id="low-wallet-alert" aria-label="${t('Wallet alert')}" hidden>
     <span class="activity-icon topup">${icon('bell')}</span>
-    <div class="wallet-alert-copy"><strong>Low points</strong><p role="status">Your wallet has <strong data-wallet-balance></strong> points, below ${lowWalletThreshold}.</p></div>
-    ${btn('Top up wallet', 'buy', 'plus', 'outline')}
+    <div class="wallet-alert-copy"><strong>${t('Low points')}</strong><p role="status">${t('Your wallet has {0} points, below {1}.', ['<strong data-wallet-balance></strong>', lowWalletThreshold])}</p></div>
+    ${btn(t('Top up wallet'), 'buy', 'plus', 'outline')}
   </aside>`
 }
 
@@ -144,65 +149,65 @@ function refreshLowWalletAlert() {
 }
 function walletCard() {
   return `<article class="wallet-card"><div class="wallet-decoration" aria-hidden="true">${icon('wallet')}</div><div class="wallet-content">
-    <div class="wallet-label"><span class="wallet-icon">${icon('wallet')}</span> Jomkumpul wallet</div>
-    <div class="balance-caption">AVAILABLE BALANCE</div><div class="balance">${points(data.wallet)} <span>pts</span></div>
-    <div class="wallet-bottom">${btn('Buy points', 'buy', 'plus', 'white')}<span>1 point = RM1</span></div>
+    <div class="wallet-label"><span class="wallet-icon">${icon('wallet')}</span> ${t('Jomkumpul wallet')}</div>
+    <div class="balance-caption">${t('AVAILABLE BALANCE')}</div><div class="balance">${points(data.wallet)} <span>${t('pts')}</span></div>
+    <div class="wallet-bottom">${btn(t('Buy points'), 'buy', 'plus', 'white')}<span>${t('1 point = RM1')}</span></div>
   </div></article>`
 }
 function childCards(canAllocate = true) {
-  if (!data.children.length) return `<div class="empty">${canAllocate ? 'Add a child to create their school QR card.' : 'No child cards to display.'}</div>`
+  if (!data.children.length) return `<div class="empty">${canAllocate ? t('Add a child to create their school QR card.') : t('No child cards to display.')}</div>`
   return `<div class="child-grid">${data.children.map(child => `<article class="child-card">
     <div class="child-head">${photo(child)}<div><h3>${e(child.name)}</h3><p>${e(child.classroom)} · ${e(child.school)}</p></div></div>
-    <div class="child-balance"><span>Card balance</span><strong>${points(child.balance)} <small>pts</small></strong></div>
+    <div class="child-balance"><span>${t('Card balance')}</span><strong>${points(child.balance)} <small>${t('pts')}</small></strong></div>
     ${canAllocate ? `<p class="daily-spending" data-daily-child="${e(child.id)}"></p>` : ''}
-    <div class="child-actions">${btn('View QR', 'qr', 'qr-code', 'outline', child.id)}${canAllocate ? btn('Allocate', 'allocate', 'arrow-up-right', 'soft', child.id) + btn('Daily limit', 'daily-limit', '', 'outline', child.id) : ''}</div>
+    <div class="child-actions">${btn(t('View QR'), 'qr', 'qr-code', 'outline', child.id)}${canAllocate ? btn(t('Allocate'), 'allocate', 'arrow-up-right', 'soft', child.id) + btn(t('Daily limit'), 'daily-limit', '', 'outline', child.id) : ''}</div>
   </article>`).join('')}</div>`
 }
 function activity(limit = Infinity, entries = data.activity) {
   const activityIcons = { sale: 'shopping-bag', allocation: 'arrow-up-right', topup: 'plus' }
-  if (!entries.length) return '<div class="empty">No transactions to display.</div>'
+  if (!entries.length) return `<div class="empty">${t('No transactions to display.')}</div>`
   return `<div class="activity-list">${entries.slice(0, limit).map(item => `<div class="activity-item">
-    <span class="activity-icon ${item.kind}">${icon(activityIcons[item.kind])}</span><div><strong>${e(item.title)}</strong><small>${e(item.detail)}</small></div>
-    <span class="activity-date">${dateLabel(item.date)}</span><strong class="amount ${item.amount > 0 ? 'positive' : ''}">${item.amount > 0 ? '+' : item.amount < 0 ? '−' : ''}${points(Math.abs(item.amount))} pts</strong>
+    <span class="activity-icon ${item.kind}">${icon(activityIcons[item.kind])}</span><div><strong>${e(t(item.title))}</strong><small>${e(item.kind === 'topup' ? t(item.detail) : item.detail)}</small></div>
+    <span class="activity-date">${dateLabel(item.date)}</span><strong class="amount ${item.amount > 0 ? 'positive' : ''}">${t('{0} pts', [(item.amount > 0 ? '+' : item.amount < 0 ? '−' : '') + points(Math.abs(item.amount))])}</strong>
   </div>`).join('')}</div>`
 }
 function overview() {
-  return heading('PARENT DASHBOARD', `Hello, ${e(data.parent.name)}!`, 'Manage school spending and keep your children ready for the canteen.') +
+  return heading(t('PARENT DASHBOARD'), t('Hello, {0}!', [e(data.parent.name)]), t('Manage school spending and keep your children ready for the canteen.')) +
     `<div class="top-grid">${walletCard()}<article class="guide">
-      <span class="guide-icon">${icon('sparkles')}</span><h2>How it works</h2>
-      <ol><li><span>1</span> Buy points for your wallet</li><li><span>2</span> Allocate points to a child’s QR card</li><li><span>3</span> Scan the card at the canteen</li></ol>
+      <span class="guide-icon">${icon('sparkles')}</span><h2>${t('How it works')}</h2>
+      <ol><li><span>1</span> ${t('Buy points for your wallet')}</li><li><span>2</span> ${t('Allocate points to a child’s QR card')}</li><li><span>3</span> ${t('Scan the card at the canteen')}</li></ol>
     </article></div>
-    <section><div class="section-title"><div><h2>My children</h2><p>Manage QR cards and school spending balances.</p></div>${btn('Add child', 'child', 'plus', 'outline')}</div>${childCards()}</section>
-    <section><div class="section-title"><h2>Recent activity</h2>${btn('View all', 'nav', 'arrow-right', 'text', 'activity')}</div>${activity(3)}</section>`
+    <section><div class="section-title"><div><h2>${t('My children')}</h2><p>${t('Manage QR cards and school spending balances.')}</p></div>${btn(t('Add child'), 'child', 'plus', 'outline')}</div>${childCards()}</section>
+    <section><div class="section-title"><h2>${t('Recent activity')}</h2>${btn(t('View all'), 'nav', 'arrow-right', 'text', 'activity')}</div>${activity(3)}</section>`
 }
 function checkout() {
   const child = findStudentByCode(data, scannedCode)
-  return heading('MERCHANT DASHBOARD', 'Canteen checkout', 'Scan a student’s QR card and record their food purchase.') +
-    `<div class="merchant-grid"><article class="panel"><h2>Student QR card</h2>
-    <form id="scan-form"><label>Card code<input name="code" placeholder="e.g. JK-RAJAN" required value="${e(scannedCode)}"></label><div class="form-actions"><button class="button primary">${icon('scan-line')} Find card</button>${btn('Use camera', 'camera', 'camera', 'outline')}</div></form>
+  return heading(t('MERCHANT DASHBOARD'), t('Canteen checkout'), t('Scan a student’s QR card and record their food purchase.')) +
+    `<div class="merchant-grid"><article class="panel"><h2>${t('Student QR card')}</h2>
+    <form id="scan-form"><label>${t('Card code')}<input name="code" placeholder="${t('e.g. JK-RAJAN')}" required value="${e(scannedCode)}"></label><div class="form-actions"><button class="button primary">${icon('scan-line')} ${t('Find card')}</button>${btn(t('Use camera'), 'camera', 'camera', 'outline')}</div></form>
     <div id="camera-area" hidden><video playsinline muted></video></div>
-    <label class="upload-label">Scan a QR image<input id="scan-file" type="file" accept="image/*"></label>
-    ${child ? `<div class="student">${photo(child)}<div><h3>${e(child.name)}</h3><p>${e(child.classroom)} · ${e(child.school)}</p><strong>${points(child.balance)} pts available</strong><p class="daily-spending" data-daily-child="${e(child.id)}" hidden></p></div></div>` : ''}</article>
+    <label class="upload-label">${t('Scan a QR image')}${fileInput('id="scan-file" accept="image/*"')}</label>
+    ${child ? `<div class="student">${photo(child)}<div><h3>${e(child.name)}</h3><p>${e(child.classroom)} · ${e(child.school)}</p><strong>${t('{0} pts available', [points(child.balance)])}</strong><p class="daily-spending" data-daily-child="${e(child.id)}" hidden></p></div></div>` : ''}</article>
     <article class="panel">
-      <h2>${data.canteenMenuEnabled ? 'Food menu' : 'Enter an item'}</h2>
+      <h2>${data.canteenMenuEnabled ? t('Food menu') : t('Enter an item')}</h2>
       ${data.canteenMenuEnabled ? checkoutMenu(data.canteenMenu) : manualFoodForm()}
       <form id="order-form">
-        <h3>Current order</h3><div id="order-items"></div>
-        <div class="order-total"><strong>Total</strong><strong id="order-total" role="status">RM0.00</strong></div>
-        <button id="order-submit" class="button primary full" type="submit" disabled>${icon('check')} Complete purchase</button>
+        <h3>${t('Current order')}</h3><div id="order-items"></div>
+        <div class="order-total"><strong>${t('Total')}</strong><strong id="order-total" role="status">RM0.00</strong></div>
+        <button id="order-submit" class="button primary full" type="submit" disabled>${icon('check')} ${t('Complete purchase')}</button>
       </form>
     </article></div>`
 }
 function settingsPage() {
-  return heading('MERCHANT DASHBOARD', 'Settings', 'Choose how to enter food items at checkout.') +
+  return heading(t('MERCHANT DASHBOARD'), t('Settings'), t('Choose how to enter food items at checkout.')) +
     `<section class="panel menu-settings">
       <div class="menu-toggle">
-        <label for="canteen-menu-toggle">Enable food menu</label>
+        <label for="canteen-menu-toggle">${t('Enable food menu')}</label>
         <input id="canteen-menu-toggle" type="checkbox" role="switch" aria-describedby="menu-toggle-hint" ${data.canteenMenuEnabled ? 'checked' : ''}>
       </div>
-      <p id="menu-toggle-hint">When the menu is off, enter items and prices manually at checkout.</p>
+      <p id="menu-toggle-hint">${t('When the menu is off, enter items and prices manually at checkout.')}</p>
     </section>` +
-    (data.canteenMenuEnabled ? `<section aria-labelledby="settings-menu-title"><div class="section-title"><h2 id="settings-menu-title">Canteen menu</h2>${btn('Add item', 'add-menu-item', 'plus')}</div>${menuList(data.canteenMenu)}</section>` : '')
+    (data.canteenMenuEnabled ? `<section aria-labelledby="settings-menu-title"><div class="section-title"><h2 id="settings-menu-title">${t('Canteen menu')}</h2>${btn(t('Add item'), 'add-menu-item', 'plus')}</div>${menuList(data.canteenMenu)}</section>` : '')
 }
 
 function records() {
@@ -213,27 +218,27 @@ function records() {
   }
   const report = days.find(day => day.day === salesReportDay)
   const sales = report?.sales ?? data.sales
-  return heading(admin ? 'JOMKUMPUL PORTAL' : 'MERCHANT DASHBOARD', 'Sales records', 'Choose a date or open an order to view its receipt.') +
+  return heading(admin ? t('JOMKUMPUL PORTAL') : t('MERCHANT DASHBOARD'), t('Sales records'), t('Choose a date or open an order to view its receipt.')) +
     (days.length ? `<div class="panel sales-report-controls">
-      <label>Sales date<select id="sales-report-day">
-        <option value="all" ${salesReportDay === 'all' ? 'selected' : ''}>All dates</option>
+      <label>${t('Sales date')}<select id="sales-report-day">
+        <option value="all" ${salesReportDay === 'all' ? 'selected' : ''}>${t('All dates')}</option>
         ${days.map(day => `<option value="${e(day.day)}" ${day.day === salesReportDay ? 'selected' : ''}>${dateLabel(day.date)}</option>`).join('')}
       </select></label>
-      ${report ? `<p>${report.sales.length} ${report.sales.length === 1 ? 'order' : 'orders'} · <strong>${money(report.cents / 100)}</strong></p>` : ''}
-      ${!admin && report ? btn('Download PDF', 'download-sales-report', 'download', 'primary', report.day) : ''}
+      ${report ? `<p>${report.sales.length} ${t(report.sales.length === 1 ? 'order' : 'orders')} · <strong>${money(report.cents / 100)}</strong></p>` : ''}
+      ${!admin && report ? btn(t('Download PDF'), 'download-sales-report', 'download', 'primary', report.day) : ''}
     </div>` : '') +
-    (sales.length ? `<div class="table-wrap"><table><thead><tr><th>Student</th><th>Food order</th><th>Parent contact</th><th>Date</th><th>Total</th><th>Receipt</th></tr></thead><tbody>
-      ${sales.map(sale => `<tr><td data-label="Student"><strong>${e(sale.child)}</strong><small>${e(sale.classroom)} · ${e(sale.school)}</small></td>
-        <td data-label="Food order">${sale.items.map(item => `<div>${item.quantity} × ${e(item.name)} <small>${money(item.price)} each</small></div>`).join('')}</td>
-        <td data-label="Parent contact"><div>${e(sale.parent)}<small>${e(sale.phone)}</small></div></td>
-        <td data-label="Date"><span>${dateLabel(sale.date)}</span></td><td data-label="Total"><strong>${money(sale.total)}</strong></td>
-        <td data-label="Receipt">${btn('View', 'view-sale', '', 'outline', sale.id)}</td></tr>`).join('')}
-    </tbody></table></div>` : '<div class="empty">Completed purchases will appear here.</div>')
+    (sales.length ? `<div class="table-wrap"><table><thead><tr><th>${t('Student')}</th><th>${t('Food order')}</th><th>${t('Parent contact')}</th><th>${t('Date')}</th><th>${t('Total')}</th><th>${t('Receipt')}</th></tr></thead><tbody>
+      ${sales.map(sale => `<tr><td data-label="${t('Student')}"><strong>${e(sale.child)}</strong><small>${e(sale.classroom)} · ${e(sale.school)}</small></td>
+        <td data-label="${t('Food order')}">${sale.items.map(item => `<div>${item.quantity} × ${e(item.name)} <small>${t('{0} each', [money(item.price)])}</small></div>`).join('')}</td>
+        <td data-label="${t('Parent contact')}"><div>${e(sale.parent)}<small>${e(sale.phone)}</small></div></td>
+        <td data-label="${t('Date')}"><span>${dateLabel(sale.date)}</span></td><td data-label="${t('Total')}"><strong>${money(sale.total)}</strong></td>
+        <td data-label="${t('Receipt')}">${btn(t('View'), 'view-sale', '', 'outline', sale.id)}</td></tr>`).join('')}
+    </tbody></table></div>` : `<div class="empty">${t('Completed purchases will appear here.')}</div>`)
 }
 function settlementsPage() {
   const admin = portal === 'admin'
-  const subtitle = admin ? 'Review daily sales points submitted by Merchant.' : 'Submit completed daily sales points to Jomkumpul and track each decision.'
-  return heading(admin ? 'JOMKUMPUL PORTAL' : 'MERCHANT DASHBOARD', 'Daily settlements', subtitle) +
+  const subtitle = admin ? t('Review daily sales points submitted by Merchant.') : t('Submit completed daily sales points to Jomkumpul and track each decision.')
+  return heading(admin ? t('JOMKUMPUL PORTAL') : t('MERCHANT DASHBOARD'), t('Daily settlements'), subtitle) +
     (admin ? '' : availableSettlements(data)) + settlementHistory(data, admin)
 }
 const brandAssets = import.meta.glob('./brand/*.png', {
@@ -274,8 +279,8 @@ function updateLoginControls() {
   form.querySelector('#login-email-field').classList.toggle('login-field-hidden', !needsEmail)
   form.elements.email.disabled = !needsEmail
   form.elements.email.required = needsEmail
-  form.querySelector('#login-submit-label').textContent = !role ? 'Continue' :
-    role === 'admin' || needsEmail ? 'Log in' : role === 'parent' ? 'Register parent' : 'Register merchant'
+  form.querySelector('#login-submit-label').textContent = !role ? t('Continue') :
+    role === 'admin' || needsEmail ? t('Log in') : role === 'parent' ? t('Register parent') : t('Register merchant')
 }
 
 async function refreshMerchantAccount() {
@@ -287,34 +292,40 @@ async function refreshMerchantAccount() {
 }
 
 function merchantRegistrationDetails() {
-  if (!merchantAccount) return '<p>No merchant registration on this browser.</p>'
+  if (!merchantAccount) return `<p>${t('No merchant registration on this browser.')}</p>`
   return `<strong>${e(merchantAccount.company)}</strong>
     <p>${e(merchantAccount.email)} · ${e(merchantAccount.phone)}</p>
-    <p>SSM submitted ${dateLabel(merchantAccount.registeredAt)} · ${e(merchantAccount.document.name)}</p>
-    ${btn('Download SSM', 'download-ssm', 'download', 'outline')}`
+    <p>${t('SSM submitted {0} · {1}', [dateLabel(merchantAccount.registeredAt), e(merchantAccount.document.name)])}</p>
+    ${btn(t('Download SSM'), 'download-ssm', 'download', 'outline')}`
+}
+
+function languageSelect() {
+  return `<select id="portal-language" aria-label="${t('Language')}">${Object.entries(languages)
+    .map(([id, label]) => `<option value="${id}" lang="${id}" ${language === id ? 'selected' : ''}>${label}</option>`).join('')}</select>`
 }
 
 function entryScreen() {
-  if (loading) return `<main class="splash">${entryArtwork('running-mascot', 'running-mascot') || brandLogo}<h1>Jomkumpul School</h1><div class="loading-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p role="status">Loading your workspace…</p></main>`
-  return `<div class="entry"><header class="entry-brand brand">${wordmark}<div class="entry-header-tools"><span class="entry-portal-label">School portal</span>
-    <select id="style-version" aria-label="Style">${Object.entries(styles).map(([id, label]) => `<option value="${id}" ${selectedStyle === id ? 'selected' : ''}>${label}</option>`).join('')}</select></div></header>
+  if (loading) return `<main class="splash">${entryArtwork('running-mascot', 'running-mascot') || brandLogo}<h1>Jomkumpul School</h1><div class="loading-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p role="status">${t('Loading your workspace…')}</p></main>`
+  return `<div class="entry"><header class="entry-brand brand">${wordmark}<div class="entry-header-tools"><span class="entry-portal-label">${t('School portal')}</span>
+    <select id="style-version" aria-label="${t('Style')}">${Object.entries(styles).map(([id, label]) => `<option value="${id}" ${selectedStyle === id ? 'selected' : ''}>${t(label)}</option>`).join('')}</select>${languageSelect()}</div></header>
     <main class="entry-content"><section class="entry-art">
       <div class="eyebrow">JOMKUMPUL SCHOOL</div>
-      <h1>${entryArtwork('wallet-to-canteen', 'entry-lettering', 'From Wallet to Canteen') || '<span class="entry-headline">From Wallet<br>to Canteen</span>'}</h1>
-      ${entryArtwork('schoolboy-mascots', 'entry-mascots', 'Four schoolboy mascots sharing a QR card')}
+      <h1>${(language === 'en' && entryArtwork('wallet-to-canteen', 'entry-lettering', t('From Wallet to Canteen'))) ||
+        `<span class="entry-headline">${t('From Wallet to Canteen')}</span>`}</h1>
+      ${entryArtwork('schoolboy-mascots', 'entry-mascots', t('Four schoolboy mascots sharing a QR card'))}
     </section>
-    <section class="entry-card"><h2>Sign in</h2><p>Select a portal to register or log in.</p>
-    <form id="login-form"><label>Login as<select name="role" required><option value="" disabled ${loginRole ? '' : 'selected'}>Select a role</option>${Object.entries(roles).map(([id, label]) => `<option value="${id}" ${loginRole === id ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
-    <label id="login-email-field" class="login-field-hidden">Registered email<input id="login-email" name="email" type="email" maxlength="120" autocomplete="email" disabled></label>
+    <section class="entry-card"><h2>${t('Sign in')}</h2><p>${t('Select a portal to register or log in.')}</p>
+    <form id="login-form"><label>${t('Login as')}<select name="role" required><option value="" disabled ${loginRole ? '' : 'selected'}>${t('Select a role')}</option>${Object.entries(roles).map(([id, label]) => `<option value="${id}" ${loginRole === id ? 'selected' : ''}>${t(label)}</option>`).join('')}</select></label>
+    <label id="login-email-field" class="login-field-hidden">${t('Registered email')}<input id="login-email" name="email" type="email" maxlength="120" autocomplete="email" disabled></label>
     <p class="error" role="alert"></p>
-    <button class="button primary full" type="submit"><span id="login-submit-label">Continue</span> ${icon('arrow-right')}</button></form>
-    <small>Demo access · registrations stay in this browser</small></section></main></div>`
+    <button class="button primary full" type="submit"><span id="login-submit-label">${t('Continue')}</span> ${icon('arrow-right')}</button></form>
+    <small>${t('Demo access · registrations stay in this browser')}</small></section></main></div>`
 }
 
 function parentSearch() {
   return `<section class="panel parent-search" aria-labelledby="parent-search-title">
-    <h2 id="parent-search-title">Find a parent</h2>
-    <label for="parent-search-query">Name or phone number</label>
+    <h2 id="parent-search-title">${t('Find a parent')}</h2>
+    <label for="parent-search-query">${t('Name or phone number')}</label>
     <input id="parent-search-query" type="search" autocomplete="off" value="${e(parentSearchTerm)}" aria-controls="parent-search-results">
     <div id="parent-search-results" aria-live="polite"></div>
   </section>`
@@ -335,62 +346,67 @@ function refreshParentSearch() {
   const matchesPhone = digits && /^[\d+()\s-]+$/.test(query) &&
     [phone, localPhone, localPhone.replace(/^0/, '60')].some(number => number.includes(digits))
   if (!normalizedName(data.parent.name).includes(query) && !matchesPhone) {
-    result.innerHTML = '<p>No matching parent found.</p>'
+    result.innerHTML = `<p>${t('No matching parent found.')}</p>`
     return
   }
 
   result.innerHTML = `<article class="parent-search-result">
     <h3>${e(data.parent.name)}</h3><p>${e(data.parent.phone)} · ${e(data.parent.email)}</p>
-    <p>${points(data.wallet)} pts available in wallet</p>
-    <h4>Child QR cards</h4>${childCards(false)}
+    <p>${t('{0} pts available in wallet', [points(data.wallet)])}</p>
+    <h4>${t('Child QR cards')}</h4>${childCards(false)}
   </article>`
 }
 
 function adminDashboard() {
   const stats = [
-    ['Parent wallet', `${points(data.wallet)} pts`, 'wallet'],
-    ['Child QR cards', data.children.length, 'qr-code'],
-    ['Confirmed top-ups', money(data.activity.filter(item => item.kind === 'topup').reduce((sum, item) => sum + item.amount, 0)), 'arrow-up-right'],
-    ['Canteen sales', money(data.sales.reduce((sum, sale) => sum + sale.total, 0)), 'receipt-text'],
+    [t('Parent wallet'), t('{0} pts', [points(data.wallet)]), 'wallet'],
+    [t('Child QR cards'), data.children.length, 'qr-code'],
+    [t('Confirmed top-ups'), money(data.activity.filter(item => item.kind === 'topup').reduce((sum, item) => sum + item.amount, 0)), 'arrow-up-right'],
+    [t('Canteen sales'), money(data.sales.reduce((sum, sale) => sum + sale.total, 0)), 'receipt-text'],
   ]
-  return heading('JOMKUMPUL PORTAL', 'Operations dashboard', 'Monitor the parent wallet, student cards, and merchant sales in this demo.') +
+  return heading(t('JOMKUMPUL PORTAL'), t('Operations dashboard'), t('Monitor the parent wallet, student cards, and merchant sales in this demo.')) +
     `<div class="stat-grid">${stats.map(([label, value, glyph]) => `<article class="panel stat"><span class="activity-icon">${icon(glyph)}</span><p>${label}</p><strong>${value}</strong></article>`).join('')}</div>
     ${parentSearch()}
-    <section><div class="section-title"><h2>Recent transactions</h2>${btn('View all', 'nav', 'arrow-right', 'text', 'transactions')}</div>${activity(4)}</section>`
+    <section><div class="section-title"><h2>${t('Recent transactions')}</h2>${btn(t('View all'), 'nav', 'arrow-right', 'text', 'transactions')}</div>${activity(4)}</section>`
 }
 
 function adminAccounts() {
-  return heading('JOMKUMPUL PORTAL', 'Accounts', 'Search for a parent and their linked student cards.') +
-    parentSearch() + `<section class="panel account-panel"><h2>Merchant workspace</h2><div id="merchant-registration-details">${merchantRegistrationDetails()}</div><p>${data.sales.length} completed orders</p>${btn('Sales records', 'nav', 'receipt-text', 'outline', 'records')}</section>` +
+  return heading(t('JOMKUMPUL PORTAL'), t('Accounts'), t('Search for a parent and their linked student cards.')) +
+    parentSearch() + `<section class="panel account-panel"><h2>${t('Merchant workspace')}</h2><div id="merchant-registration-details">${merchantRegistrationDetails()}</div><p>${t('{0} completed orders', [data.sales.length])}</p>${btn(t('Sales records'), 'nav', 'receipt-text', 'outline', 'records')}</section>` +
     replacementSection(data, true)
 }
 
+function transactionHistory() {
+  const entries = transactionKind === 'all' ? data.activity : data.activity.filter(item => item.kind === transactionKind)
+  return activity(Infinity, entries)
+}
+
 function adminTransactions() {
-  return heading('JOMKUMPUL PORTAL', 'Transactions', 'Review top-ups, allocations, and canteen purchases.') +
-    `<article class="panel account-panel"><h2>Pending QR payments</h2><p>${data.pending ? `${money(data.pending.amount)} · ${points(data.pending.amount)} pts · Awaiting confirmation` : 'No payment is awaiting confirmation.'}</p></article>
-    <section><div class="section-title transaction-heading"><h2>Transaction history</h2><label class="filter-control">Filter<select id="transaction-filter"><option value="all">All transactions</option><option value="topup">Top-ups</option><option value="allocation">Allocations</option><option value="sale">Canteen purchases</option></select></label></div><div id="transaction-results">${activity()}</div></section>`
+  return heading(t('JOMKUMPUL PORTAL'), t('Transactions'), t('Review top-ups, allocations, and canteen purchases.')) +
+    `<article class="panel account-panel"><h2>${t('Pending QR payments')}</h2><p>${data.pending ? t('{0} · {1} pts · Awaiting confirmation', [money(data.pending.amount), points(data.pending.amount)]) : t('No payment is awaiting confirmation.')}</p></article>
+    <section><div class="section-title transaction-heading"><h2>${t('Transaction history')}</h2><label class="filter-control">${t('Filter')}<select id="transaction-filter"><option value="all" ${transactionKind === 'all' ? 'selected' : ''}>${t('All transactions')}</option><option value="topup" ${transactionKind === 'topup' ? 'selected' : ''}>${t('Top-ups')}</option><option value="allocation" ${transactionKind === 'allocation' ? 'selected' : ''}>${t('Allocations')}</option><option value="sale" ${transactionKind === 'sale' ? 'selected' : ''}>${t('Canteen purchases')}</option></select></label></div><div id="transaction-results">${transactionHistory()}</div></section>`
 }
 
 function messagesPage() {
-  return heading(`${roles[portal].toUpperCase()} PORTAL`, 'Messages', 'Talk with another portal and send notifications.') +
+  return heading(t('{0} PORTAL', [t(roles[portal]).toUpperCase()]), t('Messages'), t('Talk with another portal and send notifications.')) +
     `<div class="messages-layout">
-      <aside class="panel message-contacts" aria-label="Conversations">
-        <h2>Conversations</h2>
+      <aside class="panel message-contacts" aria-label="${t('Conversations')}">
+        <h2>${t('Conversations')}</h2>
         <div class="message-peers">${messagePeers(portal).map(peer => `
           <button type="button" class="nav-button message-peer" data-action="message-peer" data-id="${peer}" aria-pressed="false">
-            <span>${roles[peer]}</span><span class="message-badge" data-peer-unread hidden></span>
+            <span>${t(roles[peer])}</span><span class="message-badge" data-peer-unread hidden></span>
           </button>`).join('')}
         </div>
       </aside>
       <section class="panel message-conversation" aria-labelledby="thread-title">
         <h2 id="thread-title"></h2>
-        <div class="message-thread" role="region" aria-label="Conversation history" tabindex="0"></div>
+        <div class="message-thread" role="region" aria-label="${t('Conversation history')}" tabindex="0"></div>
         <form id="message-form">
-          <label>Write a message<textarea name="message" rows="3" maxlength="1000" required></textarea></label>
+          <label>${t('Write a message')}<textarea name="message" rows="3" maxlength="1000" required></textarea></label>
           <p class="error" role="alert"></p>
           <div class="form-actions">
-            <button class="button primary" type="submit" name="kind" value="message">${icon('send')} Send message</button>
-            <button class="button outline" type="submit" name="kind" value="notification">${icon('bell')} Send notification</button>
+            <button class="button primary" type="submit" name="kind" value="message">${icon('send')} ${t('Send message')}</button>
+            <button class="button outline" type="submit" name="kind" value="notification">${icon('bell')} ${t('Send notification')}</button>
           </div>
         </form>
       </section>
@@ -405,7 +421,7 @@ function refreshMessages({ resetScroll = false } = {}) {
     messagePeer ??= messages.findLast(message => message.to === portal && !message.read)?.from ?? messagePeers(portal)[0]
     const thread = messages.filter(message => message.from === messagePeer || message.to === messagePeer)
     if (!document.hidden) markMessagesRead(thread, portal)
-    app.querySelector('#thread-title').textContent = roles[messagePeer]
+    app.querySelector('#thread-title').textContent = t(roles[messagePeer])
     const history = app.querySelector('.message-thread')
     const pinned = history.scrollHeight - history.scrollTop - history.clientHeight < 32
     history.innerHTML = renderThread(thread, portal)
@@ -420,7 +436,7 @@ function refreshMessages({ resetScroll = false } = {}) {
   }
   const total = messages.filter(message => message.to === portal && !message.read).length
   updateUnreadBadge(app.querySelector('[data-message-unread]'), total)
-  app.querySelector('#message-unread-label').textContent = total ? `${total} unread` : 'No unread messages'
+  app.querySelector('#message-unread-label').textContent = total ? t('{0} unread', [total]) : t('No unread messages')
 }
 
 function updateUnreadBadge(badge, count) {
@@ -438,21 +454,21 @@ function render() {
   }
   const pages = {
     overview,
-    wallet: () => heading('PARENT PORTAL', 'My wallet', 'Buy Jomkumpul points and review your wallet transactions.') + `<div class="wallet-page">${walletCard()}</div><section><div class="section-title"><h2>Wallet activity</h2></div>${activity()}</section>`,
-    children: () => heading('PARENT PORTAL', 'My children', 'Create a static school QR card for each child.', btn('Add child', 'child', 'plus')) + childCards() + replacementSection(data, false),
-    activity: () => heading('PARENT PORTAL', 'Activity', 'Track top-ups, allocations, and canteen purchases.') + activity(),
+    wallet: () => heading(t('PARENT PORTAL'), t('My wallet'), t('Buy Jomkumpul points and review your wallet transactions.')) + `<div class="wallet-page">${walletCard()}</div><section><div class="section-title"><h2>${t('Wallet activity')}</h2></div>${activity()}</section>`,
+    children: () => heading(t('PARENT PORTAL'), t('My children'), t('Create a static school QR card for each child.'), btn(t('Add child'), 'child', 'plus')) + childCards() + replacementSection(data, false),
+    activity: () => heading(t('PARENT PORTAL'), t('Activity'), t('Track top-ups, allocations, and canteen purchases.')) + activity(),
     checkout, settings: settingsPage, records, settlements: settlementsPage, dashboard: adminDashboard, accounts: adminAccounts, transactions: adminTransactions, messages: messagesPage,
   }
-  const role = roles[portal]
+  const role = t(roles[portal])
   const pagesForRole = [...nav[portal], messagesNav]
   app.innerHTML = `<aside class="sidebar"><a class="brand" href="#" data-action="home">${wordmark}</a>
-    <div class="nav-group"><div class="nav-label">${role.toUpperCase()} PORTAL</div><nav aria-label="${role} navigation">${pagesForRole.map(([id, glyph, label]) => `<button class="nav-button ${page === id ? 'active' : ''}" data-action="nav" data-id="${id}" ${page === id ? 'aria-current="page"' : ''} ${id === 'messages' ? 'aria-describedby="message-unread-label"' : ''}>
-      ${icon(glyph)}<span>${label}</span>${id === 'messages' ? '<span class="message-badge" data-message-unread aria-hidden="true" hidden></span>' : ''}
+    <div class="nav-group"><div class="nav-label">${t('{0} PORTAL', [role.toUpperCase()])}</div><nav aria-label="${t('{0} navigation', [role])}">${pagesForRole.map(([id, glyph, label]) => `<button class="nav-button ${page === id ? 'active' : ''}" data-action="nav" data-id="${id}" ${page === id ? 'aria-current="page"' : ''} ${id === 'messages' ? 'aria-describedby="message-unread-label"' : ''}>
+      ${icon(glyph)}<span>${t(label)}</span>${id === 'messages' ? '<span class="message-badge" data-message-unread aria-hidden="true" hidden></span>' : ''}
     </button>`).join('')}</nav><span id="message-unread-label" class="visually-hidden"></span></div>
-    <div class="sidebar-bottom"><div class="side-profile"><span class="profile-icon">${icon('user-round')}</span><div><strong>${e(portal === 'parent' ? data.parent.name : portal === 'merchant' ? merchantAccount?.company ?? role : role)}</strong><small>Demo account</small></div></div></div>
-  </aside><div class="workspace"><header class="topbar"><div class="breadcrumbs">${role} portal ${icon('chevron-right')} <strong>${pagesForRole.find(([id]) => id === page)[2]}</strong></div>
-    <div class="portal-tools">${isHelpRole(portal) ? btn('Help chat', 'help-chat', 'message-square', 'soft') : ''}
-    ${btn('Switch account', 'logout', 'log-out', 'outline')}</div></header>
+    <div class="sidebar-bottom"><div class="side-profile"><span class="profile-icon">${icon('user-round')}</span><div><strong>${e(portal === 'parent' ? data.parent.name : portal === 'merchant' ? merchantAccount?.company ?? role : role)}</strong><small>${t('Demo account')}</small></div></div></div>
+  </aside><div class="workspace"><header class="topbar"><div class="breadcrumbs">${t('{0} portal', [role])} ${icon('chevron-right')} <strong>${t(pagesForRole.find(([id]) => id === page)[2])}</strong></div>
+    <div class="portal-tools">${languageSelect()}${isHelpRole(portal) ? btn(t('Help chat'), 'help-chat', 'message-square', 'soft') : ''}
+    ${btn(t('Switch account'), 'logout', 'log-out', 'outline')}</div></header>
     <main>${portal === 'parent' ? lowWalletAlert() : ''}${pages[page]()}</main><footer><span>Jomkumpul School</span><time id="portal-clock"></time></footer></div>`
   updatePortalClock()
   refreshDailySpending()
@@ -465,62 +481,71 @@ function render() {
 }
 
 function modal(title, body) {
-  dialog.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${title}</h2><button type="button" class="icon-button" data-action="close" aria-label="Close">${icon('x')}</button></div>${body}`
+  dialog.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${title}</h2><button type="button" class="icon-button" data-action="close" aria-label="${t('Close')}">${icon('x')}</button></div>${body}`
   if (!dialog.open) dialog.showModal()
   paintIcons()
 }
-const field = (label, name, type = 'text', extra = '') => `<label>${label}<input name="${name}" type="${type}" required ${extra}></label>`
+function fileInput(attributes) {
+  return `<span class="file-picker"><input type="file" ${attributes}>
+    <span class="file-display" aria-hidden="true"><strong>${t('Choose file')}</strong><span data-file-name>${t('No file chosen')}</span></span>
+  </span>`
+}
+function field(label, name, type = 'text', extra = '') {
+  const attributes = `name="${name}" required ${extra}`
+  const input = type === 'file' ? fileInput(attributes) : `<input type="${type}" ${attributes}>`
+  return `<label>${label}${input}</label>`
+}
 const submit = label => `<p class="error" role="alert"></p><button class="button primary full" type="submit">${label}</button>`
 function openRegistration(role) {
-  const contact = field('Email', 'email', 'email', 'maxlength="120" autocomplete="email"') +
-    field('Phone number', 'phone', 'tel', 'maxlength="25" autocomplete="tel"')
+  const contact = field(t('Email'), 'email', 'email', 'maxlength="120" autocomplete="email"') +
+    field(t('Phone number'), 'phone', 'tel', 'maxlength="25" autocomplete="tel"')
   if (role === 'parent') {
-    return modal('Register parent', `<p>Create a parent account before signing in.</p>
-      <form id="register-form">${field('Full name', 'name', 'text', 'maxlength="80" autocomplete="name"')}${contact}${submit('Create parent account')}</form>`)
+    return modal(t('Register parent'), `<p>${t('Create a parent account before signing in.')}</p>
+      <form id="register-form">${field(t('Full name'), 'name', 'text', 'maxlength="80" autocomplete="name"')}${contact}${submit(t('Create parent account'))}</form>`)
   }
-  return modal('Register merchant', `<p>Register the company and submit its SSM document before signing in.</p>
+  return modal(t('Register merchant'), `<p>${t('Register the company and submit its SSM document before signing in.')}</p>
     <form id="register-merchant-form">
-      ${field('Company name', 'company', 'text', 'maxlength="120" autocomplete="organization"')}${contact}
-      ${field('SSM document', 'ssm', 'file', 'accept=".pdf,.jpg,.jpeg,application/pdf,image/jpeg" aria-describedby="ssm-format-hint"')}
-      <p id="ssm-format-hint">PDF or JPEG, under 5 MB. Use a sample document in this demo.</p>
-      ${submit('Create merchant account')}
+      ${field(t('Company name'), 'company', 'text', 'maxlength="120" autocomplete="organization"')}${contact}
+      ${field(t('SSM document'), 'ssm', 'file', 'accept=".pdf,.jpg,.jpeg,application/pdf,image/jpeg" aria-describedby="ssm-format-hint"')}
+      <p id="ssm-format-hint">${t('PDF or JPEG, under 5 MB. Use a sample document in this demo.')}</p>
+      ${submit(t('Create merchant account'))}
     </form>`)
 }
 
 function registrationContact(name, email, phone) {
   if (!name || !email || !/^\d{7,15}$/.test(phone.replace(/[\s+()-]/g, ''))) {
-    throw new Error('Enter a name, email, and valid phone number.')
+    throw new Error(t('Enter a name, email, and valid phone number.'))
   }
   return { email, phone }
 }
 
 function buy() {
   if (data.pending) return showPayment(data.pending)
-  modal('Buy Jomkumpul points', `<p>1 point = RM1. Enter how many points to add to your wallet.</p><form id="buy-form">${field('Points', 'points', 'number', 'min="1" max="10000" step="1" value="10"')}<div class="order-total"><span>Payment amount</span><strong id="pay-amount">${money(10)}</strong></div>${submit('Generate payment QR')}</form>`)
+  modal(t('Buy Jomkumpul points'), `<p>${t('1 point = RM1. Enter how many points to add to your wallet.')}</p><form id="buy-form">${field(t('Points'), 'points', 'number', 'min="1" max="10000" step="1" value="10"')}<div class="order-total"><span>${t('Payment amount')}</span><strong id="pay-amount">${money(10)}</strong></div>${submit(t('Generate payment QR'))}</form>`)
 }
 async function showPayment(payment) {
-  modal('Pay by QR', `<p>This is a simulated payment. No money is charged.</p><div class="qr-block"><canvas id="payment-qr" aria-label="Simulated payment QR"></canvas><strong>${money(payment.amount)}</strong><small>${points(payment.amount)} Jomkumpul points</small></div><div class="form-actions">${btn('Cancel payment', 'cancel-payment', '', 'outline', payment.id)}${btn('Simulate payment', 'pay', 'check', 'primary', payment.id)}</div>`)
+  modal(t('Pay by QR'), `<p>${t('This is a simulated payment. No money is charged.')}</p><div class="qr-block"><canvas id="payment-qr" aria-label="${t('Simulated payment QR')}"></canvas><strong>${money(payment.amount)}</strong><small>${t('{0} Jomkumpul points', [points(payment.amount)])}</small></div><div class="form-actions">${btn(t('Cancel payment'), 'cancel-payment', '', 'outline', payment.id)}${btn(t('Simulate payment'), 'pay', 'check', 'primary', payment.id)}</div>`)
   await QRCode.toCanvas(document.querySelector('#payment-qr'), `JOMKUMPUL-DEMO-PAYMENT:${payment.id}:MYR:${payment.amount}`, { width: 190 })
 }
 async function showCard(child) {
   const code = cardCode(child)
-  const actions = `${btn('Print', 'print-qr', 'printer', 'outline', child.id)}
+  const actions = `${btn(t('Print'), 'print-qr', 'printer', 'outline', child.id)}
     <details class="qr-download">
-      <summary class="button outline">${icon('download')} Download</summary>
+      <summary class="button outline">${icon('download')} ${t('Download')}</summary>
       <div class="qr-download-options">
-        <button type="button" class="button soft" data-action="download" data-id="${e(child.id)}" aria-label="Download PNG">PNG</button>
-        <button type="button" class="button soft" data-action="download-pdf" data-id="${e(child.id)}" aria-label="Download PDF">PDF</button>
+        <button type="button" class="button soft" data-action="download" data-id="${e(child.id)}" aria-label="${t('Download PNG')}">PNG</button>
+        <button type="button" class="button soft" data-action="download-pdf" data-id="${e(child.id)}" aria-label="${t('Download PDF')}">PDF</button>
       </div>
     </details>`
-  const replacementLink = portal === 'parent' ? `<div class="form-actions center">${btn('QR Lost/Replacement', 'replace-qr', '', 'text', child.id)}</div>` : ''
-  modal('School QR card', `<div class="qr-block">${photo(child)}<strong>${e(child.name)}</strong><small>${e(child.classroom)} · ${e(child.school)}</small>${child.year ? `<small>Year / Form ${e(child.year)}</small>` : ''}<canvas id="student-qr" data-card-id="${e(child.id)}" data-code="${e(code)}" aria-label="Student QR card"></canvas><code>${e(code)}</code><small>${points(child.balance)} pts available</small></div><div class="form-actions center qr-output-actions">${actions}</div>${replacementLink}`)
+  const replacementLink = portal === 'parent' ? `<div class="form-actions center">${btn(t('QR Lost/Replacement'), 'replace-qr', '', 'text', child.id)}</div>` : ''
+  modal(t('School QR card'), `<div class="qr-block">${photo(child)}<strong>${e(child.name)}</strong><small>${e(child.classroom)} · ${e(child.school)}</small>${child.year ? `<small>${t('Year / Form {0}', [e(child.year)])}</small>` : ''}<canvas id="student-qr" data-card-id="${e(child.id)}" data-code="${e(code)}" aria-label="${t('Student QR card')}"></canvas><code>${e(code)}</code><small>${t('{0} pts available', [points(child.balance)])}</small></div><div class="form-actions center qr-output-actions">${actions}</div>${replacementLink}`)
   await QRCode.toCanvas(dialog.querySelector('#student-qr'), code, { width: 210 })
 }
 function normalizedName(name) {
   return name.trim().replace(/\s+/g, ' ').toLocaleLowerCase()
 }
 async function loadPhoto(file) {
-  if (!file?.size || !file.type.startsWith('image/')) throw new Error('Upload a valid student photo.')
+  if (!file?.size || !file.type.startsWith('image/')) throw new Error(t('Upload a valid student photo.'))
   const bitmap = await createImageBitmap(file)
   const scale = Math.min(1, 320 / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')
@@ -536,13 +561,13 @@ function findCard(raw) {
   if (!child) {
     scannedCode = ''
     render()
-    notify('No student card matched that QR code.')
+    notify(t('No student card matched that QR code.'))
     return
   }
   scannedCode = cardCode(child)
   stopCamera()
   render()
-  notify(`Card found for ${child.name}.`)
+  notify(t('Card found for {0}.', [child.name]))
 }
 function decode(source, width, height) {
   const canvas = document.createElement('canvas')
@@ -564,7 +589,7 @@ function stopCamera() {
 }
 async function startCamera() {
   if (stream) return stopCamera()
-  if (!navigator.mediaDevices?.getUserMedia) return notify('Camera access requires HTTPS or localhost. You can upload a QR image.')
+  if (!navigator.mediaDevices?.getUserMedia) return notify(t('Camera access requires HTTPS or localhost. You can upload a QR image.'))
   const request = ++cameraRequest
   try {
     const nextStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } })
@@ -589,7 +614,7 @@ async function startCamera() {
   } catch {
     if (request === cameraRequest) {
       stopCamera()
-      notify('Camera unavailable. Upload a QR image or enter the card code.')
+      notify(t('Camera unavailable. Upload a QR image or enter the card code.'))
     }
   }
 }
@@ -601,15 +626,15 @@ function paintCart() {
   document.querySelector('#order-items').innerHTML = items.length ? `<ul class="checkout-cart">
     ${items.map(item => `<li><span><strong>${e(item.name)}</strong><small>${item.quantity} × ${money(item.price)}</small></span>
       <strong>${money(round(item.quantity * item.price))}</strong>
-      <button type="button" class="button text" data-action="remove-order-item" data-id="${e(item.id)}" aria-label="Remove one ${e(item.name)}">−</button>
-    </li>`).join('')}</ul>` : '<p>No items added.</p>'
+      <button type="button" class="button text" data-action="remove-order-item" data-id="${e(item.id)}" aria-label="${t('Remove one {0}', [e(item.name)])}">−</button>
+    </li>`).join('')}</ul>` : `<p>${t('No items added.')}</p>`
   document.querySelector('#order-total').textContent = money(total(items))
   document.querySelector('#order-submit').disabled = !items.length || !findStudentByCode(data, scannedCode)
 }
 
 function addToOrder(item) {
   const quantity = (orderCart.get(item.id)?.quantity ?? 0) + 1
-  if (quantity > 99) throw new Error('You can add up to 99 of the same item in one order.')
+  if (quantity > 99) throw new Error(t('You can add up to 99 of the same item in one order.'))
   orderCart.set(item.id, { ...item, quantity })
   paintCart()
 }
@@ -665,8 +690,8 @@ document.addEventListener('click', async event => {
         if (portal !== 'merchant' && portal !== 'admin') return
         refreshWorkspace()
         const sale = data.sales.find(item => item.id === id)
-        if (!sale) return notify('This order is no longer available.')
-        return modal('Sales receipt', saleReceipt(sale))
+        if (!sale) return notify(t('This order is no longer available.'))
+        return modal(t('Sales receipt'), saleReceipt(sale))
       }
       case 'download-sales-report': {
         if (portal !== 'merchant') return
@@ -676,8 +701,8 @@ document.addEventListener('click', async event => {
           if (portal !== 'merchant') return
           refreshWorkspace()
           const report = groupSalesByDay(data.sales).find(day => day.day === id)
-          if (!report) return notify('No sales are available for this date.')
-          downloadDailySales(report)
+          if (!report) return notify(t('No sales are available for this date.'))
+          await downloadDailySales(report)
         } finally {
           button.disabled = false
         }
@@ -689,9 +714,9 @@ document.addEventListener('click', async event => {
         const batch = availableSalesDays(data).find(item => item.day === id)
         if (!batch) {
           render()
-          return notify('No sales are ready to submit for this day.')
+          return notify(t('No sales are ready to submit for this day.'))
         }
-        return modal('Submit daily sales', settlementSubmitForm(batch))
+        return modal(t('Submit daily sales'), settlementSubmitForm(batch))
       }
       case 'review-settlement': {
         if (portal !== 'admin') return
@@ -699,16 +724,16 @@ document.addEventListener('click', async event => {
         const batch = settlements(data).find(item => item.id === id && item.status === 'pending')
         if (!batch) {
           render()
-          return notify('This submission has already been decided.')
+          return notify(t('This submission has already been decided.'))
         }
-        return modal('Review settlement', settlementReviewForm(batch))
+        return modal(t('Review settlement'), settlementReviewForm(batch))
       }
       case 'add-order-item': {
         if (portal !== 'merchant' || page !== 'checkout' || pendingForms.has(app.querySelector('#order-form'))) return
         const item = data.canteenMenuEnabled && data.canteenMenu.find(entry => entry.id === id)
         if (!item || item.revision !== Number(button.dataset.revision)) {
           refreshOrder()
-          return notify('The menu changed. Choose the item at its current price.')
+          return notify(t('The menu changed. Choose the item at its current price.'))
         }
         return addToOrder(item)
       }
@@ -724,7 +749,7 @@ document.addEventListener('click', async event => {
       }
       case 'add-menu-item':
         if (portal !== 'merchant' || !data.canteenMenuEnabled) return
-        return modal('Add food item', menuItemForm())
+        return modal(t('Add food item'), menuItemForm())
       case 'edit-menu-item':
       case 'remove-menu-item': {
         if (portal !== 'merchant') return
@@ -732,13 +757,13 @@ document.addEventListener('click', async event => {
         const item = data.canteenMenu.find(entry => entry.id === id)
         if (!data.canteenMenuEnabled || !item) {
           render()
-          return notify('This item is no longer available to edit.')
+          return notify(t('This item is no longer available to edit.'))
         }
-        return action === 'edit-menu-item' ? modal('Edit food item', menuItemForm(item)) : modal('Remove food item', removeMenuItemForm(item))
+        return action === 'edit-menu-item' ? modal(t('Edit food item'), menuItemForm(item)) : modal(t('Remove food item'), removeMenuItemForm(item))
       }
       case 'help-chat':
         if (!isHelpRole(portal)) return
-        modal('Help chat', supportChatMarkup(portal))
+        modal(t('Help chat'), supportChatMarkup(portal))
         setupSupportChat(dialog, portal, () => {
           dialog.close()
           navigate(portal, 'messages')
@@ -747,60 +772,60 @@ document.addEventListener('click', async event => {
       case 'replace-qr':
         if (portal !== 'parent') return
         refreshWorkspace()
-        if (!data.children.length) return notify('Add a child before replacing a QR.')
-        if (id && !data.children.some(item => item.id === id)) return notify('The child account is no longer available.')
-        return modal('QR Lost/Replacement', replacementForm(data, id))
+        if (!data.children.length) return notify(t('Add a child before replacing a QR.'))
+        if (id && !data.children.some(item => item.id === id)) return notify(t('The child account is no longer available.'))
+        return modal(t('QR Lost/Replacement'), replacementForm(data, id))
       case 'close': return dialog.close()
       case 'buy': return await buy()
       case 'cancel-payment':
         await update(state => {
-          if (state.pending?.id !== id) throw new Error('This payment is no longer pending.')
+          if (state.pending?.id !== id) throw new Error(t('This payment is no longer pending.'))
           state.pending = null
         })
-        return finish('Payment cancelled.')
+        return finish(t('Payment cancelled.'))
       case 'pay': {
         let amount
         await update(state => {
-          if (state.pending?.id !== id) throw new Error('This payment is no longer pending.')
+          if (state.pending?.id !== id) throw new Error(t('This payment is no longer pending.'))
           amount = state.pending.amount
           state.wallet = round(state.wallet + amount)
           state.pending = null
           log(state, 'topup', 'Wallet top-up', 'Simulated QR payment', amount)
         })
-        return finish(`${points(amount)} points added to your wallet.`)
+        return finish(t('{0} points added to your wallet.', [points(amount)]))
       }
       case 'download-ssm':
         if (portal !== 'admin') return
         await refreshMerchantAccount()
-        if (!merchantAccount) return notify('No SSM document has been submitted on this browser.')
+        if (!merchantAccount) return notify(t('No SSM document has been submitted on this browser.'))
         return downloadSsm(merchantAccount.document)
       case 'child':
-        modal('Add child', `<p>Create a reusable QR card for your child.</p><form id="child-form">${field('Child’s full name', 'name', 'text', 'maxlength="80"')}${schoolField}<div class="fields">${field('Class', 'classroom', 'text', 'maxlength="50"')}${field('Year / Form', 'year', 'text', 'maxlength="25"')}</div>${field('Child’s photo', 'photo', 'file', 'accept="image/*"')}${submit('Create QR card')}</form>`)
+        modal(t('Add child'), `<p>${t('Create a reusable QR card for your child.')}</p><form id="child-form">${field(t('Child’s full name'), 'name', 'text', 'maxlength="80"')}${schoolField()}<div class="fields">${field(t('Class'), 'classroom', 'text', 'maxlength="50"')}${field(t('Year / Form'), 'year', 'text', 'maxlength="25"')}</div>${field(t('Child’s photo'), 'photo', 'file', 'accept="image/*"')}${submit(t('Create QR card'))}</form>`)
         setupSchoolPicker(dialog.querySelector('.school-picker'), data.children.map(child => child.school))
         return
       case 'daily-limit': {
         if (portal !== 'parent') return
         refreshWorkspace()
         const child = data.children.find(item => item.id === id)
-        if (!child) return notify('The child account is no longer available.')
+        if (!child) return notify(t('The child account is no longer available.'))
         const { spent } = dailySpending(child, data.sales)
-        return modal('Daily spending limit', `<p>${e(child.name)} has used ${points(spent)} pts today. Spending resets at midnight Malaysia time.</p>
+        return modal(t('Daily spending limit'), `<p>${t('{0} has used {1} pts today. Spending resets at midnight Malaysia time.', [e(child.name), points(spent)])}</p>
           <form id="daily-limit-form" data-id="${e(id)}" data-parent-id="${e(data.parent.id ?? 'demo-parent')}">
-            <label>Daily limit (points)<input name="limit" type="number" inputmode="decimal" min="0" step="0.01"
+            <label>${t('Daily limit (points)')}<input name="limit" type="number" inputmode="decimal" min="0" step="0.01"
               value="${child.dailyLimit ?? ''}" aria-describedby="daily-limit-hint"></label>
-            <p id="daily-limit-hint">Leave blank for no limit, or enter 0 to pause paid purchases.</p>
-            ${submit('Save limit')}
+            <p id="daily-limit-hint">${t('Leave blank for no limit, or enter 0 to pause paid purchases.')}</p>
+            ${submit(t('Save limit'))}
           </form>`)
       }
       case 'allocate': {
         const child = data.children.find(item => item.id === id)
-        if (!child) return notify('The child account is no longer available.')
-        return modal(`Allocate to ${e(child.name)}`, `<p>${points(data.wallet)} pts available in your parent wallet.</p><form id="allocate-form" data-id="${e(id)}">${field('Points to allocate', 'amount', 'number', 'min="1" step="1"')}${submit('Allocate points')}</form>`)
+        if (!child) return notify(t('The child account is no longer available.'))
+        return modal(t('Allocate to {0}', [e(child.name)]), `<p>${t('{0} pts available in your parent wallet.', [points(data.wallet)])}</p><form id="allocate-form" data-id="${e(id)}">${field(t('Points to allocate'), 'amount', 'number', 'min="1" step="1"')}${submit(t('Allocate points'))}</form>`)
       }
       case 'qr': {
         refreshWorkspace()
         const child = data.children.find(item => item.id === id)
-        if (!child) return notify('The child account is no longer available.')
+        if (!child) return notify(t('The child account is no longer available.'))
         return await showCard(child)
       }
       case 'print-qr':
@@ -808,13 +833,14 @@ document.addEventListener('click', async event => {
       case 'download-pdf': {
         const canvas = dialog.querySelector('#student-qr')
         const pdf = action === 'download-pdf' ? await import('jspdf') : null
+        if (pdf && language === 'ta') await document.fonts.load('400 11px "Noto Sans Tamil Variable"', 'தமிழ்')
         if (!dialog.open || !canvas?.isConnected) return
         refreshWorkspace()
         const child = data.children.find(item => item.id === id)
         if (!child || canvas.dataset.cardId !== id || canvas.dataset.code !== cardCode(child)) {
           dialog.close()
           render()
-          return notify('This QR is no longer current. Open the child card again.')
+          return notify(t('This QR is no longer current. Open the child card again.'))
         }
         if (pdf) return downloadQrPdf(canvas, pdf.jsPDF)
         if (action === 'print-qr') return printQr(canvas)
@@ -823,7 +849,7 @@ document.addEventListener('click', async event => {
       case 'camera': return await startCamera()
     }
   } catch (error) {
-    notify(error.message || 'Something went wrong. Please try again.')
+    notify(error.message || t('Something went wrong. Please try again.'))
   }
 })
 document.addEventListener('input', event => {
@@ -838,7 +864,12 @@ document.addEventListener('input', event => {
   if (form?.id === 'message-form') messageDrafts.set(messagePeer, event.target.value)
   if (form?.id === 'buy-form') document.querySelector('#pay-amount').textContent = money(Number(event.target.value) || 0)
 })
+function updateFileName(input) {
+  input.closest('.file-picker').querySelector('[data-file-name]').textContent = input.files[0]?.name ?? t('No file chosen')
+}
+
 document.addEventListener('change', async event => {
+  if (event.target.type === 'file') updateFileName(event.target)
   const form = event.target.form
   if (form?.id === 'replace-qr-form') {
     if (event.target.name === 'child') form.elements.confirm.checked = false
@@ -878,6 +909,21 @@ document.addEventListener('change', async event => {
     }
     return
   }
+  if (event.target.id === 'portal-language') {
+    if (!setLanguage(event.target.value)) return
+    portalClockFormat = clockFormat()
+    stopCamera()
+    const drafts = ['#login-email', '#scan-form [name="code"]', '#manual-food-form [name="name"]', '#manual-food-form [name="price"]']
+      .map(selector => [selector, app.querySelector(selector)?.value])
+    document.querySelector('#toast').classList.remove('visible')
+    render()
+    for (const [selector, value] of drafts) {
+      const field = app.querySelector(selector)
+      if (field && value !== undefined) field.value = value
+    }
+    app.querySelector('#portal-language').focus({ preventScroll: true })
+    return
+  }
   if (event.target.id === 'style-version') {
     const style = event.target.value
     if (!Object.hasOwn(styles, style)) return
@@ -887,9 +933,8 @@ document.addEventListener('change', async event => {
     return
   }
   if (event.target.id === 'transaction-filter') {
-    const kind = event.target.value
-    const entries = kind === 'all' ? data.activity : data.activity.filter(item => item.kind === kind)
-    document.querySelector('#transaction-results').innerHTML = activity(Infinity, entries)
+    transactionKind = event.target.value
+    document.querySelector('#transaction-results').innerHTML = transactionHistory()
     paintIcons()
     return
   }
@@ -900,13 +945,35 @@ document.addEventListener('change', async event => {
     bitmap.close()
     if (portal !== 'merchant' || page !== 'checkout') return
     if (result) findCard(result)
-    else notify('No QR code could be read from that image.')
+    else notify(t('No QR code could be read from that image.'))
   } catch {
-    notify('Unable to open that QR image.')
+    notify(t('Unable to open that QR image.'))
   } finally {
     event.target.value = ''
+    updateFileName(event.target)
   }
 })
+document.addEventListener('invalid', ({ target }) => {
+  if (language === 'en') return
+  const { validity } = target
+  if (validity.valueMissing) {
+    const prompt = target.type === 'file' ? 'Select a file.' : target.type === 'select-one' ? 'Select an option.' :
+      target.type === 'checkbox' ? 'Tick this box to continue.' : 'Complete this field.'
+    target.setCustomValidity(t(prompt))
+  } else if (validity.typeMismatch && target.type === 'email') {
+    target.setCustomValidity(t('Enter a valid email address.'))
+  } else if (validity.rangeUnderflow) {
+    target.setCustomValidity(t('Enter {0} or more.', [points(target.min)]))
+  } else if (validity.rangeOverflow) {
+    target.setCustomValidity(t('Enter {0} or less.', [points(target.max)]))
+  } else if (validity.badInput || validity.stepMismatch) {
+    target.setCustomValidity(t('Enter a valid number.'))
+  }
+}, true)
+document.addEventListener('input', ({ target }) => {
+  if (target.validity?.customError) target.setCustomValidity('')
+})
+
 document.addEventListener('submit', async event => {
   const form = event.target
   event.preventDefault()
@@ -928,7 +995,7 @@ document.addEventListener('submit', async event => {
           if (!email) return openRegistration(role)
           updateLoginControls()
           if (values.email?.trim().toLowerCase() !== email.toLowerCase()) {
-            throw new Error('Use the email you registered with.')
+            throw new Error(t('Use the email you registered with.'))
           }
         }
         sessionStorage.setItem(roleKey, role)
@@ -945,19 +1012,19 @@ document.addEventListener('submit', async event => {
         form.reset()
         form.querySelector('.error').textContent = ''
         refreshMessages({ resetScroll: true })
-        return notify(kind === 'notification' ? 'Notification sent.' : 'Message sent.')
+        return notify(kind === 'notification' ? t('Notification sent.') : t('Message sent.'))
       }
       case 'submit-settlement-form':
         await submitSettlement(portal, form.dataset.day, form.dataset.sales)
-        return finish('Sales points submitted to Jomkumpul.')
+        return finish(t('Sales points submitted to Jomkumpul.'))
       case 'review-settlement-form':
         await reviewSettlement(portal, form.dataset.id, value('status'), value('note'))
-        return finish('Settlement status saved.')
+        return finish(t('Settlement status saved.'))
       case 'manual-food-form': {
         if (portal !== 'merchant' || page !== 'checkout' || pendingForms.has(app.querySelector('#order-form'))) return
         if (data.canteenMenuEnabled) {
           refreshOrder()
-          return notify('The food menu is now enabled. Tap an item to add it.')
+          return notify(t('The food menu is now enabled. Tap an item to add it.'))
         }
         const details = foodItem(value('name'), value('price'))
         const id = `manual-${JSON.stringify([details.name, details.price])}`
@@ -971,10 +1038,10 @@ document.addEventListener('submit', async event => {
         await saveMenuItem(portal, {
           id: form.dataset.id, revision: Number(form.dataset.revision), name: value('name'), rawPrice: value('price'), category: value('category'),
         })
-        return finish(form.dataset.id ? 'Food item updated.' : 'Food item added.')
+        return finish(form.dataset.id ? t('Food item updated.') : t('Food item added.'))
       case 'remove-menu-item-form':
         await removeMenuItem(portal, form.dataset.id, Number(form.dataset.revision))
-        return finish('Food item removed from the menu.')
+        return finish(t('Food item removed from the menu.'))
       case 'replace-qr-form': {
         const childId = value('child')
         await replaceQr(portal, {
@@ -991,27 +1058,27 @@ document.addEventListener('submit', async event => {
         const child = data.children.find(item => item.id === childId)
         if (!child) {
           dialog.close()
-          return notify('The child account is no longer available.')
+          return notify(t('The child account is no longer available.'))
         }
         await showCard(child)
         const title = dialog.querySelector('#dialog-title')
         title.tabIndex = -1
         title.focus()
-        return notify('New QR ready. The old code no longer works.')
+        return notify(t('New QR ready. The old code no longer works.'))
       }
       case 'register-form': {
         if (portal || loginRole !== 'parent') return
         const name = value('name')
         const contact = registrationContact(name, value('email'), value('phone'))
         await update(state => {
-          if (state.parent.id) throw new Error('A parent is already registered. Close this form and log in.')
+          if (state.parent.id) throw new Error(t('A parent is already registered. Close this form and log in.'))
           const savedWorkspace = localStorage.getItem(workspaceStorageKey) !== null
           state.parent = { id: savedWorkspace ? 'demo-parent' : crypto.randomUUID(), name, ...contact }
           if (!savedWorkspace) Object.assign(state, {
             wallet: 0, children: [], activity: [], sales: [], pending: null, replacementRequests: [],
           })
         })
-        finish('Parent account created. Log in with your registered email.')
+        finish(t('Parent account created. Log in with your registered email.'))
         app.querySelector('#login-email')?.focus({ preventScroll: true })
         return
       }
@@ -1027,7 +1094,7 @@ document.addEventListener('submit', async event => {
           throw error
         }
         registrationChannel?.postMessage('registered')
-        finish('Merchant account created. Log in with your registered email.')
+        finish(t('Merchant account created. Log in with your registered email.'))
         app.querySelector('#login-email')?.focus({ preventScroll: true })
         return
       }
@@ -1041,13 +1108,13 @@ document.addEventListener('submit', async event => {
       }
       case 'child-form': {
         const name = value('name')
-        if (![name, value('school'), value('classroom'), value('year')].every(Boolean)) throw new Error('Complete all student details.')
+        if (![name, value('school'), value('classroom'), value('year')].every(Boolean)) throw new Error(t('Complete all student details.'))
         const image = await loadPhoto(values.photo)
         if (!form.isConnected || !dialog.open) return
         const id = `JK-${crypto.randomUUID().toUpperCase()}`
         await update(state => {
           if (state.children.some(child => normalizedName(child.name) === normalizedName(name))) {
-            throw new Error('A QR card already exists for this name. Use QR Lost/Replacement if the card is missing.')
+            throw new Error(t('A QR card already exists for this name. Use QR Lost/Replacement if the card is missing.'))
           }
           state.children.push({ id, name, school: value('school'), classroom: value('classroom'), year: value('year'), photo: image, balance: 0 })
         })
@@ -1057,46 +1124,46 @@ document.addEventListener('submit', async event => {
       case 'daily-limit-form': {
         const rawLimit = value('limit')
         await saveDailyLimit(portal, { parentId: form.dataset.parentId, childId: form.dataset.id, rawLimit })
-        return finish(rawLimit === '' ? 'Daily limit removed.' : 'Daily limit saved.')
+        return finish(rawLimit === '' ? t('Daily limit removed.') : t('Daily limit saved.'))
       }
       case 'allocate-form': {
         const amount = Number(values.amount)
         let childName
-        if (!Number.isInteger(amount) || amount < 1) throw new Error('Enter a whole number of points.')
+        if (!Number.isInteger(amount) || amount < 1) throw new Error(t('Enter a whole number of points.'))
         await update(state => {
           const child = state.children.find(item => item.id === form.dataset.id)
-          if (!child) throw new Error('The child account is no longer available.')
-          if (amount > state.wallet) throw new Error('Your parent wallet has insufficient points.')
+          if (!child) throw new Error(t('The child account is no longer available.'))
+          if (amount > state.wallet) throw new Error(t('Your parent wallet has insufficient points.'))
           state.wallet = round(state.wallet - amount)
           child.balance = round(child.balance + amount)
           childName = child.name
           log(state, 'allocation', 'Points allocated', child.name, -amount)
         })
-        return finish(`Allocated ${points(amount)} points to ${childName}.`)
+        return finish(t('Allocated {0} points to {1}.', [points(amount), childName]))
       }
       case 'scan-form': return findCard(value('code'))
       case 'order-form': {
         const code = scannedCode
         const menuEnabled = data.canteenMenuEnabled
         const order = [...orderCart.values()]
-        if (!code || !order.length) throw new Error('Find a student card and select at least one food item.')
+        if (!code || !order.length) throw new Error(t('Find a student card and select at least one food item.'))
         let saleDay
         await update(state => {
           const child = findStudentByCode(state, code)
-          if (!child) throw new Error('This QR is no longer active. Scan the current card.')
-          if (menuEnabled !== state.canteenMenuEnabled) throw new MenuChangedError('The menu setting changed. Review the order before charging.')
+          if (!child) throw new Error(t('This QR is no longer active. Scan the current card.'))
+          if (menuEnabled !== state.canteenMenuEnabled) throw new MenuChangedError(t('The menu setting changed. Review the order before charging.'))
           const items = order.map(({ id, revision, quantity, manual, name, price }) => {
             if (manual) return { name, price, quantity }
             const item = state.canteenMenu.find(entry => entry.id === id)
-            if (!item || item.revision !== revision) throw new MenuChangedError('The menu changed. Review the updated order before charging.')
+            if (!item || item.revision !== revision) throw new MenuChangedError(t('The menu changed. Review the updated order before charging.'))
             return { name: item.name, price: item.price, quantity }
           })
           const amount = total(items)
-          if (child.balance < amount) throw new Error('The student card has insufficient points.')
+          if (child.balance < amount) throw new Error(t('The student card has insufficient points.'))
           const now = new Date()
           const { remaining } = dailySpending(child, state.sales, now)
           if (remaining !== null && amount > remaining) {
-            throw new Error(`Daily limit exceeded. This child has ${points(remaining)} pts left today.`)
+            throw new Error(t('Daily limit exceeded. This child has {0} pts left today.', [points(remaining)]))
           }
           child.balance = round(child.balance - amount)
           saleDay = spendingDay(now)
@@ -1106,7 +1173,7 @@ document.addEventListener('submit', async event => {
         scannedCode = ''
         salesReportDay = saleDay
         navigate('merchant', 'records')
-        return notify('Purchase recorded and student balance updated.')
+        return notify(t('Purchase recorded and student balance updated.'))
       }
     }
   } catch (error) {
@@ -1130,7 +1197,7 @@ window.addEventListener('storage', event => {
     if (page === 'checkout' && oldMenuEnabled !== data.canteenMenuEnabled) {
       stopCamera()
       refreshOrder()
-      notify('The food menu setting changed. Review the order before charging.')
+      notify(t('The food menu setting changed. Review the order before charging.'))
     }
     refreshLowWalletAlert()
     refreshDailySpending()
@@ -1146,7 +1213,7 @@ window.addEventListener('storage', event => {
     const child = canvas && data.children.find(item => item.id === canvas.dataset.cardId)
     if (dialog.open && canvas && (!child || canvas.dataset.code !== cardCode(child))) {
       dialog.close()
-      notify('This QR was replaced. Open the child card for its current code.')
+      notify(t('This QR was replaced. Open the child card for its current code.'))
     }
     if (portal === 'admin' && app.querySelector('#parent-search-query') === document.activeElement) {
       refreshParentSearch()
@@ -1160,7 +1227,7 @@ window.addEventListener('storage', event => {
   if (!event.oldValue && event.newValue) {
     const incoming = JSON.parse(event.newValue)
     if (incoming.to === portal && (incoming.parentId === null || incoming.parentId === messageParentId)) {
-      notify(`New ${incoming.kind} from ${roles[incoming.from]}.`)
+      notify(t('New {0} from {1}.', [t(incoming.kind === 'notification' ? 'notification' : 'message'), t(roles[incoming.from])]))
     }
   }
   refreshMessages()

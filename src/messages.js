@@ -1,11 +1,10 @@
+import { locale, t } from './i18n.js'
 import { escapeHtml as e, currentParentAccountId } from './store.js'
 
 export const roles = { admin: 'Jomkumpul', parent: 'Parents', merchant: 'Merchant' }
 export const messagePrefix = 'jomkumpul-school-message:'
 export const messagePeers = role => Object.keys(roles).filter(peer => peer !== role)
-const dateTime = new Intl.DateTimeFormat('en-MY', {
-  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kuala_Lumpur',
-})
+
 
 export function getMessages(role, parentId) {
   return Object.keys(localStorage).filter(key => key.startsWith(messagePrefix))
@@ -16,9 +15,9 @@ export function getMessages(role, parentId) {
 }
 
 export function sendMessage(from, to, kind, text) {
-  if (!Object.hasOwn(roles, from) || !Object.hasOwn(roles, to) || from === to) throw new Error('Choose a recipient.')
-  if (kind !== 'message' && kind !== 'notification') throw new Error('Choose a message type.')
-  if (!text || text.length > 1000) throw new Error('Enter a message between 1 and 1,000 characters.')
+  if (!Object.hasOwn(roles, from) || !Object.hasOwn(roles, to) || from === to) throw new Error(t('Choose a recipient.'))
+  if (kind !== 'message' && kind !== 'notification') throw new Error(t('Choose a message type.'))
+  if (!text || text.length > 1000) throw new Error(t('Enter a message between 1 and 1,000 characters.'))
   const id = crypto.randomUUID()
   const parentId = from === 'parent' || to === 'parent' ? currentParentAccountId() : null
   localStorage.setItem(messagePrefix + id, JSON.stringify({
@@ -36,10 +35,13 @@ export function markMessagesRead(messages, recipient) {
 }
 
 export function renderThread(messages, role) {
-  if (!messages.length) return '<p class="thread-empty">No messages yet. Send the first message below.</p>'
+  if (!messages.length) return `<p class="thread-empty">${t('No messages yet. Send the first message below.')}</p>`
+  const dateTime = new Intl.DateTimeFormat(locale(), {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kuala_Lumpur',
+  })
   return messages.map(message => `<article class="mail-item ${message.from === role ? 'outgoing' : ''} ${message.kind === 'notification' ? 'mail-notification' : ''}">
-    <div class="mail-meta"><strong>${message.from === role ? 'You' : roles[message.from]}</strong>
-      ${message.kind === 'notification' ? '<span class="mail-type">Notification</span>' : ''}
+    <div class="mail-meta"><strong>${message.from === role ? t('You') : t(roles[message.from])}</strong>
+      ${message.kind === 'notification' ? `<span class="mail-type">${t('Notification')}</span>` : ''}
     </div>
     <p>${e(message.text)}</p>
     <time datetime="${e(message.date)}">${dateTime.format(new Date(message.date))}</time>

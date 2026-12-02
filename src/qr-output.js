@@ -1,3 +1,6 @@
+import { t } from './i18n.js'
+import { pdfText } from './pdf-text.js'
+
 const cardTitle = 'Jomkumpul School'
 const cardLabel = 'Student QR card'
 
@@ -8,7 +11,7 @@ export function printQr(canvas) {
   const heading = document.createElement('h1')
   heading.textContent = cardTitle
   const label = document.createElement('p')
-  label.textContent = cardLabel
+  label.textContent = t(cardLabel)
   const copy = document.createElement('canvas')
   copy.width = canvas.width
   copy.height = canvas.height
@@ -34,8 +37,9 @@ export function downloadQrPdf(canvas, jsPDF) {
   const qrSize = 62
   pdf.setFontSize(17)
   pdf.text(cardTitle, center, 21, { align: 'center' })
-  pdf.setFontSize(11)
-  pdf.text(cardLabel, center, 29, { align: 'center' })
+  const mmPerPoint = 25.4 / 72
+  const text = pdfText(pdf, mmPerPoint, (center * 2 - 20) / mmPerPoint)
+  text(t(cardLabel), center / mmPerPoint, 29 / mmPerPoint, { size: 11, align: 'center' })
   pdf.addImage(canvas, 'PNG', center - qrSize / 2, 36, qrSize, qrSize)
   pdf.setFont('courier')
   pdf.setFontSize(8)
