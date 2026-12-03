@@ -813,6 +813,7 @@ html[lang="ta"] .entry-headline {
 .pos-category { position: relative; min-width: 0; aspect-ratio: 1; cursor: pointer; }
 .pos-category .button {
   flex-direction: column;
+  border-radius: 50%;
   gap: clamp(4px, 1vw, 10px);
   padding: 6px 2px;
   text-align: center;
