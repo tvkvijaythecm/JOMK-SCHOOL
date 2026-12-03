@@ -3,7 +3,7 @@ import QRCode from 'qrcode'
 import jsQR from 'jsqr'
 import { createIcons,
   QrCode, UsersRound, ReceiptText, Store, ScanLine, ArrowUpRight, Wallet, LayoutDashboard, History,
-  Sparkles, Plus, ShoppingBag, ArrowRight, Camera, Check, ChevronRight, UserRound, X, Download, Printer, LogOut, MessageSquare, Bell, Send, ClipboardCheck, Settings,
+  Sparkles, Plus, ShoppingBag, ArrowRight, Check, ChevronRight, UserRound, X, Download, Upload, Printer, LogOut, MessageSquare, Bell, Send, ClipboardCheck, Settings,
 } from 'lucide'
 import '@fontsource-variable/dm-sans/wght.css'
 import '@fontsource-variable/manrope/wght.css'
@@ -81,7 +81,7 @@ const nav = {
 const messagesNav = ['messages', 'message-square', 'Messages']
 const icons = {
   QrCode, UsersRound, ReceiptText, Store, ScanLine, ArrowUpRight, Wallet, LayoutDashboard, History,
-  Sparkles, Plus, ShoppingBag, ArrowRight, Camera, Check, ChevronRight, UserRound, X, Download, Printer, LogOut, MessageSquare, Bell, Send, ClipboardCheck, Settings,
+  Sparkles, Plus, ShoppingBag, ArrowRight, Check, ChevronRight, UserRound, X, Download, Upload, Printer, LogOut, MessageSquare, Bell, Send, ClipboardCheck, Settings,
 }
 const paintIcons = () => createIcons({ icons })
 function refreshDailySpending(now = new Date()) {
@@ -197,9 +197,16 @@ function checkout() {
   const child = findStudentByCode(data, scannedCode)
   return heading(t('MERCHANT DASHBOARD'), t('Canteen checkout'), t('Scan a student’s QR card and record their food purchase.')) +
     `<div class="merchant-grid"><article class="panel checkout-student"><h2>${t('Student QR card')}</h2>
-    <form id="scan-form"><label>${t('Card code')}<input name="code" placeholder="${t('e.g. JK-RAJAN')}" required value="${e(scannedCode)}"></label><div class="form-actions"><button class="button primary">${icon('scan-line')} ${t('Find card')}</button>${btn(t('Use camera'), 'camera', 'camera', 'outline')}</div></form>
+    <form id="scan-form">
+      <label>${t('Card code')}<input name="code" placeholder="${t('e.g. JK-RAJAN')}" required value="${e(scannedCode)}"></label>
+      <div class="qr-actions">
+        <button type="submit" class="button primary">${icon('qr-code')} ${t('QR Code')}</button>
+        ${btn(t('Scan'), 'camera', 'scan-line', 'outline')}
+        ${btn(t('Upload'), 'upload-qr', 'upload', 'outline')}
+      </div>
+    </form>
     <div id="camera-area" hidden><video playsinline muted></video></div>
-    <label class="upload-label">${t('Scan a QR image')}${fileInput('id="scan-file" accept="image/*"')}</label>
+    <input id="scan-file" type="file" accept="image/*" hidden>
     ${child ? `<div class="student">${photo(child)}<div><h3>${e(child.name)}</h3><p>${e(child.classroom)} · ${e(child.school)}</p><strong>${t('{0} pts available', [points(child.balance)])}</strong><p class="daily-spending" data-daily-child="${e(child.id)}" hidden></p></div></div>` : ''}</article>
     <article class="panel checkout-pos">
       <h2>${t('Enter an item')}</h2>
@@ -869,6 +876,10 @@ document.addEventListener('click', async event => {
         return downloadQrPng(canvas)
       }
       case 'camera': return await startCamera()
+      case 'upload-qr':
+        if (portal !== 'merchant' || page !== 'checkout') return
+        stopCamera()
+        return app.querySelector('#scan-file').click()
     }
   } catch (error) {
     notify(error.message || t('Something went wrong. Please try again.'))
@@ -895,7 +906,7 @@ function updateFileName(input) {
 }
 
 document.addEventListener('change', async event => {
-  if (event.target.type === 'file') updateFileName(event.target)
+  if (event.target.type === 'file' && event.target.id !== 'scan-file') updateFileName(event.target)
   const form = event.target.form
   if (form?.id === 'pos-form' && event.target.name === 'category') {
     posCategory = event.target.value
@@ -981,7 +992,6 @@ document.addEventListener('change', async event => {
     notify(t('Unable to open that QR image.'))
   } finally {
     event.target.value = ''
-    updateFileName(event.target)
   }
 })
 document.addEventListener('invalid', ({ target }) => {

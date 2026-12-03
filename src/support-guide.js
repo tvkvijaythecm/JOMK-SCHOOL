@@ -50,7 +50,7 @@ export const supportGuide = {
       keywords: ['scan', 'camera', 'qr', 'upload', 'image', 'card code', 'no match'],
       ms: ['imbas', 'kamera', 'muat naik', 'kod kad'],
       ta: ['ஸ்கேன்', 'கேமரா', 'பதிவேற்று', 'அட்டைக் குறியீடு'],
-      answer: 'Open Checkout. Use the camera with browser permission, upload an image of the QR, or enter the printed card code and select Find card. Check the student details before creating the order.',
+      answer: 'In Checkout, select Scan to use the camera or Upload to choose a QR image. You can also enter the printed card code and select QR Code. Check the student details before creating the order.',
     },
     {
       question: 'How do I complete a purchase?',
