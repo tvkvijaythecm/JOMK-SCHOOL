@@ -810,10 +810,21 @@ html[lang="ta"] .entry-headline {
 #pos-hint { font-size: 13px; }
 .pos-categories, .pos-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
 .pos-categories { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
-.pos-category { position: relative; cursor: pointer; }
-.pos-category .button { text-align: center; white-space: normal; overflow-wrap: anywhere; padding-inline: 4px; }
-html[lang="ta"] .pos-categories { grid-template-columns: minmax(0, .8fr) repeat(2, minmax(0, 1.1fr)); }
-html[lang="ta"] .pos-category .button { padding-inline: 2px; }
+.pos-category { position: relative; min-width: 0; aspect-ratio: 1; cursor: pointer; }
+.pos-category .button {
+  flex-direction: column;
+  gap: clamp(4px, 1vw, 10px);
+  padding: 6px 2px;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: clamp(11px, 1.3vw, 15px);
+}
+.pos-category .button svg {
+  width: clamp(23px, 3.25vw, 38px);
+  height: auto;
+  color: #a21446;
+}
 .pos-category input:checked + .button { background: var(--tint); border-color: #a21446; box-shadow: inset 0 0 0 1px #a21446; }
 .pos-category input:focus-visible + .button { outline: 3px solid #e80469; outline-offset: 2px; }
 .pos-amount input { min-height: 46px; text-align: end; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }

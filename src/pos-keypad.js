@@ -2,7 +2,7 @@ import { foodItem } from './canteen-menu.js'
 import { t } from './i18n.js'
 import { escapeHtml as e } from './store.js'
 
-const categories = ['Food', 'Drinks', 'Snacks']
+const categories = { Food: 'utensils', Drinks: 'cup-soda', Snacks: 'cookie' }
 const pricePattern = /^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/
 const priceLength = 17
 const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'backspace']
@@ -12,9 +12,9 @@ export function posKeypad(category, price) {
     <p id="pos-hint">${t('Choose a category, enter a price, then press Enter.')}</p>
     <fieldset class="pos-categories">
       <legend class="visually-hidden">${t('Category')}</legend>
-      ${categories.map(name => `<label class="pos-category">
+      ${Object.entries(categories).map(([name, glyph]) => `<label class="pos-category">
         <input class="visually-hidden" type="radio" name="category" value="${name}" ${name === category ? 'checked' : ''}>
-        <span class="button outline">${t(name)}</span>
+        <span class="button outline"><i data-lucide="${glyph}" aria-hidden="true"></i><span>${t(name)}</span></span>
       </label>`).join('')}
     </fieldset>
     <label class="pos-amount" for="pos-price">
@@ -40,7 +40,7 @@ export function enterPosKey(price, key) {
 }
 
 export function posItem(category, price) {
-  if (!categories.includes(category)) throw new Error(t('Choose a category.'))
+  if (!Object.hasOwn(categories, category)) throw new Error(t('Choose a category.'))
   const amount = price.replace(',', '.')
   if (!pricePattern.test(amount)) {
     throw new Error(t('Enter a valid price in RM with up to two decimal places.'))
