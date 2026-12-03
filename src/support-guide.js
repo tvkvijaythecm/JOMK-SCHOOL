@@ -57,7 +57,7 @@ export const supportGuide = {
       keywords: ['complete', 'checkout', 'purchase', 'menu', 'food', 'quantity', 'order', 'charge'],
       ms: ['bayaran', 'pembelian', 'pesanan', 'makanan'],
       ta: ['கொள்முதல்', 'ஆர்டர்', 'பில்', 'உணவு'],
-      answer: 'Find the student card, then tap each menu item once per serving. If the menu is off, enter the item and price. Review the total and choose Complete purchase.',
+      answer: 'Find the student card. Choose Food, Drinks, or Snacks, enter the price, and press Enter to add the item. You can also open the Food menu and tap saved items. Review the total and choose Complete purchase.',
     },
     {
       question: 'What if the card has too few points?',
@@ -71,7 +71,7 @@ export const supportGuide = {
       keywords: ['manage menu', 'add item', 'edit item', 'remove item', 'edit menu', 'change price'],
       ms: ['urus menu', 'tambah item', 'sunting item', 'buang item', 'harga'],
       ta: ['உணவுப் பட்டியல்', 'பொருளைச் சேர்', 'பொருளைத் திருத்து', 'விலை'],
-      answer: 'Open Settings and turn on Enable food menu. Select Add item to give it a category, name and price. Edit or remove items in the same section. Turn the menu off if you prefer to enter items manually at checkout.',
+      answer: 'Open Settings and turn on Enable food menu. Select Add item to give it a category, name and price. Edit or remove items in the same section. The keypad works with the menu on or off.',
     },
     {
       question: 'Where can I check past sales?',

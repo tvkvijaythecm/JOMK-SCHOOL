@@ -7,6 +7,7 @@ const malaysiaDateTime = () => new Intl.DateTimeFormat(locale(), {
 })
 
 export const saleDateTime = date => malaysiaDateTime().format(new Date(date))
+export const orderItemName = item => item.manual ? t(item.name) : item.name
 
 export function groupSalesByDay(sales) {
   const days = new Map()
@@ -30,7 +31,7 @@ export function saleReceipt(sale) {
       <div><dt>${t('Parent')}</dt><dd>${e(sale.parent)}</dd><dd><small>${e(sale.phone)}</small></dd></div>
     </dl>
     <ul class="receipt-lines" aria-label="${t('Order items')}">
-      ${sale.items.map(item => `<li><span><strong>${e(item.name)}</strong><small>${item.quantity} × ${money(item.price)}</small></span><span>${money(round(item.price * item.quantity))}</span></li>`).join('')}
+      ${sale.items.map(item => `<li><span><strong>${e(orderItemName(item))}</strong><small>${item.quantity} × ${money(item.price)}</small></span><span>${money(round(item.price * item.quantity))}</span></li>`).join('')}
     </ul>
     <div class="receipt-total"><strong>${t('Total paid')}</strong><strong>${money(sale.total)}</strong></div>
   </div>`

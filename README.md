@@ -19,7 +19,7 @@ Open the URL printed by Vite. Run `npm run build` to create the static productio
 2. Select **Buy points**, enter 10 points, generate the RM10 QR, and select **Simulate payment**. The parent wallet receives 10 points.
 3. Select **Add child**, enter the student’s school details, and upload a sample photo. Use **Print** or **Download** (PNG or PDF) below the QR, then allocate points to that card.
 4. Select **Switch account**, then choose **Merchant** in the same browser. Register the company and upload a sample SSM document if prompted. Log in with the registered email, then upload the downloaded QR image, scan with a permitted camera, or enter the card code shown below the QR.
-5. Tap each food item once per serving and complete the purchase. **Sales records** shows the food and prices, student, class, school, parent name, and phone number. Return to the parent portal to see the updated child balance and activity.
+5. Choose **Food**, **Drinks**, or **Snacks**, enter the price on the keypad, and press **Enter** to add it to the order. Review the total and complete the purchase. **Sales records** shows the items and prices, student, class, school, parent name, and phone number. Return to the parent portal to see the updated child balance and activity.
 
 Choose **Jomkumpul** on the login screen to review the demo account, student cards, pending payments, transaction history, and sales. Jomkumpul uses the demo role selector.
 
@@ -35,7 +35,7 @@ Registration and the SSM file stay in the current browser. Use sample documents 
 
 ## Canteen menu
 
-Open **Merchant → Settings** to enable the food menu and add, edit, or remove items by category, with prices in RM. Tap a food or drink at checkout once per serving. When the menu is off, enter the item name and price manually. Settings keep the saved menu ready to enable again. Sales records retain the names and prices charged on each purchase.
+Open **Merchant → Settings** to enable the food menu and add, edit, or remove items by category, with prices in RM. At checkout, expand **Food menu** and tap a saved item once per serving. The keypad works with the menu on or off. Sales records retain the items and prices charged on each purchase.
 
 ## Sales reports and parent search
 

@@ -88,8 +88,8 @@ export async function update(change) {
   if (navigator.locks) return navigator.locks.request(workspaceStorageKey, commit)
   commit()
 }
-export function log(state, kind, title, detail, amount) {
-  state.activity.unshift({ kind, title, detail, amount, date: new Date().toISOString() })
+export function log(state, kind, title, detail, amount, saleId) {
+  state.activity.unshift({ kind, title, detail, amount, date: new Date().toISOString(), ...(saleId ? { saleId } : {}) })
 }
 export const dateLabel = date => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kuala_Lumpur' }).format(new Date(date))
 export const round = value => Math.round(value * 100) / 100

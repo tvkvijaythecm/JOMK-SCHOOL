@@ -1,7 +1,7 @@
 import { pdfText } from './pdf-text.js'
 import { language, t } from './i18n.js'
 import { jsPDF } from 'jspdf'
-import { saleDateTime } from './sales-reports.js'
+import { orderItemName, saleDateTime } from './sales-reports.js'
 import { dateLabel, money, round } from './store.js'
 
 export async function downloadDailySales(report) {
@@ -65,7 +65,7 @@ export async function downloadDailySales(report) {
         text(t('{0} continued', [order]), inset, y, { bold: true })
         y += 34
       }
-      text(t('{0} × {1} · {2} each', [item.quantity, item.name, money(item.price)]), inset + 16, y, { size: 20, maxWidth: width - 216 })
+      text(t('{0} × {1} · {2} each', [item.quantity, orderItemName(item), money(item.price)]), inset + 16, y, { size: 20, maxWidth: width - 216 })
       text(money(round(item.price * item.quantity)), right, y, { size: 20, align: 'right', maxWidth: 184 })
       y += 30
     }

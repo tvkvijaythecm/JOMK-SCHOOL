@@ -64,13 +64,6 @@ function foodFields(item) {
     <label>${t('Price (RM)')}<input name="price" type="number" inputmode="decimal" required min="0" step="0.01" value="${item?.price ?? ''}"></label>`
 }
 
-export function manualFoodForm() {
-  return `<form id="manual-food-form">${foodFields()}
-    <p class="error" role="alert"></p>
-    <button class="button outline" type="submit">${t('Add to order')}</button>
-  </form>`
-}
-
 export function menuList(items) {
   if (!items.length) return `<div class="empty">${t('No food items yet. Add an item to start taking orders.')}</div>`
   return menuGroups(items, group => `<div class="menu-list">${group.map(item => `<article class="panel menu-item">

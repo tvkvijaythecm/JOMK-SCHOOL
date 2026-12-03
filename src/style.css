@@ -801,7 +801,32 @@ html[lang="ta"] .entry-headline {
 .menu-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .menu-toggle label { cursor: pointer; font-size: 15px; }
 .menu-settings p { margin-top: 7px; font-size: 13px; }
-#order-form > h3 { margin-top: 5px; }
+#pos-hint { font-size: 13px; }
+.pos-categories, .pos-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.pos-categories { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+.pos-category { position: relative; cursor: pointer; }
+.pos-category .button { text-align: center; white-space: normal; overflow-wrap: anywhere; padding-inline: 4px; }
+html[lang="ta"] .pos-categories { grid-template-columns: minmax(0, .8fr) repeat(2, minmax(0, 1.1fr)); }
+html[lang="ta"] .pos-category .button { padding-inline: 2px; }
+.pos-category input:checked + .button { background: var(--tint); border-color: #a21446; box-shadow: inset 0 0 0 1px #a21446; }
+.pos-category input:focus-visible + .button { outline: 3px solid #e80469; outline-offset: 2px; }
+.pos-amount input { min-height: 46px; text-align: end; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pos-category .button, .pos-keys .button, .pos-enter { min-height: 44px; }
+.pos-keys .button { font-size: 18px; font-variant-numeric: tabular-nums; }
+.pos-enter { font-size: 15px; }
+#checkout-menu { margin-top: 15px; padding-top: 10px; border-top: 1px solid var(--line); }
+#checkout-menu summary { cursor: pointer; font-weight: 800; }
+#checkout-menu p { margin-top: 8px; font-size: 13px; }
+#order-form, #order-form > h2 { margin: 0; }
+@media (min-width: 761px) {
+  .merchant-grid {
+    grid-template-areas: "student pos" "order pos";
+    grid-template-rows: auto 1fr;
+  }
+  .checkout-student { grid-area: student; }
+  .checkout-pos { grid-area: pos; }
+  .checkout-order { grid-area: order; }
+}
 .checkout-cart { list-style: none; margin: 0; padding: 0; }
 .checkout-cart li {
   display: grid;

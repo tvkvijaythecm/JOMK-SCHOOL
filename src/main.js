@@ -12,9 +12,10 @@ import { data, update, log, money, points, dateLabel, round, cardCode, findStude
 import { roles, messagePrefix, messagePeers, getMessages, sendMessage, markMessagesRead, renderThread } from './messages.js'
 import { replaceQr, replacementSection, replacementForm } from './qr-replacements.js'
 import {
-  checkoutMenu, foodItem, manualFoodForm, menuItemForm, menuList, removeMenuItem,
+  checkoutMenu, menuItemForm, menuList, removeMenuItem,
   removeMenuItemForm, saveMenuItem, setMenuEnabled,
 } from './canteen-menu.js'
+import { enterPosKey, posItem, posKeypad } from './pos-keypad.js'
 import { printQr, downloadQrPng, downloadQrPdf } from './qr-output.js'
 import { dailySpending, saveDailyLimit, spendingDay } from './daily-limits.js'
 import {
@@ -22,7 +23,7 @@ import {
   settlementHistory, settlementSubmitForm, settlementReviewForm,
 } from './settlements.js'
 import { downloadSsm, getMerchantRegistration, registerMerchant } from './merchant-registration.js'
-import { groupSalesByDay, saleReceipt } from './sales-reports.js'
+import { groupSalesByDay, orderItemName, saleReceipt } from './sales-reports.js'
 import { schoolField, setupSchoolPicker } from './school-picker.js'
 import { supportChatMarkup, setupSupportChat } from './support-chat.js'
 import { isHelpRole } from './support-guide.js'
@@ -62,6 +63,9 @@ let messageParentId
 let loading = true
 let scannedCode = ''
 const orderCart = new Map()
+let posCategory = ''
+let posPrice = ''
+let orderPending = false
 let stream
 let frame
 let toastTimer
@@ -123,7 +127,11 @@ function navigate(nextPortal, nextPage) {
     parentSearchTerm = ''
     transactionKind = 'all'
   }
-  if (nextPortal !== 'merchant' || nextPage !== 'checkout') orderCart.clear()
+  if (nextPortal !== 'merchant' || nextPage !== 'checkout') {
+    orderCart.clear()
+    posCategory = ''
+    posPrice = ''
+  }
   portal = nextPortal
   page = nextPage
   if (portal) refreshWorkspace()
@@ -166,10 +174,15 @@ function childCards(canAllocate = true) {
 function activity(limit = Infinity, entries = data.activity) {
   const activityIcons = { sale: 'shopping-bag', allocation: 'arrow-up-right', topup: 'plus' }
   if (!entries.length) return `<div class="empty">${t('No transactions to display.')}</div>`
-  return `<div class="activity-list">${entries.slice(0, limit).map(item => `<div class="activity-item">
-    <span class="activity-icon ${item.kind}">${icon(activityIcons[item.kind])}</span><div><strong>${e(t(item.title))}</strong><small>${e(item.kind === 'topup' ? t(item.detail) : item.detail)}</small></div>
+  const sales = new Map(data.sales.map(sale => [sale.id, sale]))
+  return `<div class="activity-list">${entries.slice(0, limit).map(item => {
+    const sale = sales.get(item.saleId)
+    const detail = sale ? `${sale.child} · ${sale.items.map(orderItemName).join(', ')}` : item.kind === 'topup' ? t(item.detail) : item.detail
+    return `<div class="activity-item">
+    <span class="activity-icon ${item.kind}">${icon(activityIcons[item.kind])}</span><div><strong>${e(t(item.title))}</strong><small>${e(detail)}</small></div>
     <span class="activity-date">${dateLabel(item.date)}</span><strong class="amount ${item.amount > 0 ? 'positive' : ''}">${t('{0} pts', [(item.amount > 0 ? '+' : item.amount < 0 ? '−' : '') + points(Math.abs(item.amount))])}</strong>
-  </div>`).join('')}</div>`
+    </div>`
+  }).join('')}</div>`
 }
 function overview() {
   return heading(t('PARENT DASHBOARD'), t('Hello, {0}!', [e(data.parent.name)]), t('Manage school spending and keep your children ready for the canteen.')) +
@@ -183,16 +196,21 @@ function overview() {
 function checkout() {
   const child = findStudentByCode(data, scannedCode)
   return heading(t('MERCHANT DASHBOARD'), t('Canteen checkout'), t('Scan a student’s QR card and record their food purchase.')) +
-    `<div class="merchant-grid"><article class="panel"><h2>${t('Student QR card')}</h2>
+    `<div class="merchant-grid"><article class="panel checkout-student"><h2>${t('Student QR card')}</h2>
     <form id="scan-form"><label>${t('Card code')}<input name="code" placeholder="${t('e.g. JK-RAJAN')}" required value="${e(scannedCode)}"></label><div class="form-actions"><button class="button primary">${icon('scan-line')} ${t('Find card')}</button>${btn(t('Use camera'), 'camera', 'camera', 'outline')}</div></form>
     <div id="camera-area" hidden><video playsinline muted></video></div>
     <label class="upload-label">${t('Scan a QR image')}${fileInput('id="scan-file" accept="image/*"')}</label>
     ${child ? `<div class="student">${photo(child)}<div><h3>${e(child.name)}</h3><p>${e(child.classroom)} · ${e(child.school)}</p><strong>${t('{0} pts available', [points(child.balance)])}</strong><p class="daily-spending" data-daily-child="${e(child.id)}" hidden></p></div></div>` : ''}</article>
-    <article class="panel">
-      <h2>${data.canteenMenuEnabled ? t('Food menu') : t('Enter an item')}</h2>
-      ${data.canteenMenuEnabled ? checkoutMenu(data.canteenMenu) : manualFoodForm()}
+    <article class="panel checkout-pos">
+      <h2>${t('Enter an item')}</h2>
+      ${posKeypad(posCategory, posPrice)}
+      ${data.canteenMenuEnabled ? `<details id="checkout-menu" ${app.querySelector('#checkout-menu')?.open ? 'open' : ''}>
+        <summary>${t('Food menu')}</summary>${checkoutMenu(data.canteenMenu)}
+      </details>` : ''}
+    </article>
+    <article class="panel checkout-order">
       <form id="order-form">
-        <h3>${t('Current order')}</h3><div id="order-items"></div>
+        <h2>${t('Current order')}</h2><div id="order-items"></div>
         <div class="order-total"><strong>${t('Total')}</strong><strong id="order-total" role="status">RM0.00</strong></div>
         <button id="order-submit" class="button primary full" type="submit" disabled>${icon('check')} ${t('Complete purchase')}</button>
       </form>
@@ -205,7 +223,7 @@ function settingsPage() {
         <label for="canteen-menu-toggle">${t('Enable food menu')}</label>
         <input id="canteen-menu-toggle" type="checkbox" role="switch" aria-describedby="menu-toggle-hint" ${data.canteenMenuEnabled ? 'checked' : ''}>
       </div>
-      <p id="menu-toggle-hint">${t('When the menu is off, enter items and prices manually at checkout.')}</p>
+      <p id="menu-toggle-hint">${t('The keypad is available at checkout with either setting.')}</p>
     </section>` +
     (data.canteenMenuEnabled ? `<section aria-labelledby="settings-menu-title"><div class="section-title"><h2 id="settings-menu-title">${t('Canteen menu')}</h2>${btn(t('Add item'), 'add-menu-item', 'plus')}</div>${menuList(data.canteenMenu)}</section>` : '')
 }
@@ -229,7 +247,7 @@ function records() {
     </div>` : '') +
     (sales.length ? `<div class="table-wrap"><table><thead><tr><th>${t('Student')}</th><th>${t('Food order')}</th><th>${t('Parent contact')}</th><th>${t('Date')}</th><th>${t('Total')}</th><th>${t('Receipt')}</th></tr></thead><tbody>
       ${sales.map(sale => `<tr><td data-label="${t('Student')}"><strong>${e(sale.child)}</strong><small>${e(sale.classroom)} · ${e(sale.school)}</small></td>
-        <td data-label="${t('Food order')}">${sale.items.map(item => `<div>${item.quantity} × ${e(item.name)} <small>${t('{0} each', [money(item.price)])}</small></div>`).join('')}</td>
+        <td data-label="${t('Food order')}">${sale.items.map(item => `<div>${item.quantity} × ${e(orderItemName(item))} <small>${t('{0} each', [money(item.price)])}</small></div>`).join('')}</td>
         <td data-label="${t('Parent contact')}"><div>${e(sale.parent)}<small>${e(sale.phone)}</small></div></td>
         <td data-label="${t('Date')}"><span>${dateLabel(sale.date)}</span></td><td data-label="${t('Total')}"><strong>${money(sale.total)}</strong></td>
         <td data-label="${t('Receipt')}">${btn(t('View'), 'view-sale', '', 'outline', sale.id)}</td></tr>`).join('')}
@@ -624,12 +642,12 @@ class MenuChangedError extends Error {}
 function paintCart() {
   const items = [...orderCart.values()]
   document.querySelector('#order-items').innerHTML = items.length ? `<ul class="checkout-cart">
-    ${items.map(item => `<li><span><strong>${e(item.name)}</strong><small>${item.quantity} × ${money(item.price)}</small></span>
+    ${items.map(item => `<li><span><strong>${e(orderItemName(item))}</strong><small>${item.quantity} × ${money(item.price)}</small></span>
       <strong>${money(round(item.quantity * item.price))}</strong>
-      <button type="button" class="button text" data-action="remove-order-item" data-id="${e(item.id)}" aria-label="${t('Remove one {0}', [e(item.name)])}">−</button>
+      <button type="button" class="button text" data-action="remove-order-item" data-id="${e(item.id)}" aria-label="${t('Remove one {0}', [e(orderItemName(item))])}">−</button>
     </li>`).join('')}</ul>` : `<p>${t('No items added.')}</p>`
   document.querySelector('#order-total').textContent = money(total(items))
-  document.querySelector('#order-submit').disabled = !items.length || !findStudentByCode(data, scannedCode)
+  document.querySelector('#order-submit').disabled = orderPending || !items.length || !findStudentByCode(data, scannedCode)
 }
 
 function addToOrder(item) {
@@ -642,10 +660,7 @@ function addToOrder(item) {
 function refreshOrder() {
   refreshWorkspace()
   for (const [id, item] of orderCart) {
-    if (item.manual) {
-      if (data.canteenMenuEnabled) orderCart.delete(id)
-      continue
-    }
+    if (item.manual) continue
     const current = data.canteenMenuEnabled && data.canteenMenu.find(entry => entry.id === id)
     if (current) orderCart.set(id, { ...current, quantity: item.quantity })
     else orderCart.delete(id)
@@ -729,7 +744,7 @@ document.addEventListener('click', async event => {
         return modal(t('Review settlement'), settlementReviewForm(batch))
       }
       case 'add-order-item': {
-        if (portal !== 'merchant' || page !== 'checkout' || pendingForms.has(app.querySelector('#order-form'))) return
+        if (portal !== 'merchant' || page !== 'checkout' || orderPending) return
         const item = data.canteenMenuEnabled && data.canteenMenu.find(entry => entry.id === id)
         if (!item || item.revision !== Number(button.dataset.revision)) {
           refreshOrder()
@@ -738,13 +753,20 @@ document.addEventListener('click', async event => {
         return addToOrder(item)
       }
       case 'remove-order-item': {
-        if (portal !== 'merchant' || page !== 'checkout' || pendingForms.has(app.querySelector('#order-form'))) return
+        if (portal !== 'merchant' || page !== 'checkout' || orderPending) return
         const item = orderCart.get(id)
         if (!item) return
         if (item.quantity === 1) orderCart.delete(id)
         else orderCart.set(id, { ...item, quantity: item.quantity - 1 })
         paintCart()
         app.querySelector(`[data-action="remove-order-item"][data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true })
+        return
+      }
+      case 'pos-key': {
+        if (portal !== 'merchant' || page !== 'checkout' || orderPending) return
+        const form = app.querySelector('#pos-form')
+        form.elements.price.value = posPrice = enterPosKey(form.elements.price.value, id)
+        form.querySelector('.error').textContent = ''
         return
       }
       case 'add-menu-item':
@@ -863,6 +885,10 @@ document.addEventListener('input', event => {
   const form = event.target.form
   if (form?.id === 'message-form') messageDrafts.set(messagePeer, event.target.value)
   if (form?.id === 'buy-form') document.querySelector('#pay-amount').textContent = money(Number(event.target.value) || 0)
+  if (form?.id === 'pos-form' && event.target.name === 'price') {
+    posPrice = event.target.value
+    form.querySelector('.error').textContent = ''
+  }
 })
 function updateFileName(input) {
   input.closest('.file-picker').querySelector('[data-file-name]').textContent = input.files[0]?.name ?? t('No file chosen')
@@ -871,6 +897,11 @@ function updateFileName(input) {
 document.addEventListener('change', async event => {
   if (event.target.type === 'file') updateFileName(event.target)
   const form = event.target.form
+  if (form?.id === 'pos-form' && event.target.name === 'category') {
+    posCategory = event.target.value
+    form.querySelector('.error').textContent = ''
+    return
+  }
   if (form?.id === 'replace-qr-form') {
     if (event.target.name === 'child') form.elements.confirm.checked = false
     form.querySelector('[type="submit"]').disabled = !form.elements.child.value || !form.elements.confirm.checked
@@ -913,7 +944,7 @@ document.addEventListener('change', async event => {
     if (!setLanguage(event.target.value)) return
     portalClockFormat = clockFormat()
     stopCamera()
-    const drafts = ['#login-email', '#scan-form [name="code"]', '#manual-food-form [name="name"]', '#manual-food-form [name="price"]']
+    const drafts = ['#login-email', '#scan-form [name="code"]']
       .map(selector => [selector, app.querySelector(selector)?.value])
     document.querySelector('#toast').classList.remove('visible')
     render()
@@ -1020,18 +1051,11 @@ document.addEventListener('submit', async event => {
       case 'review-settlement-form':
         await reviewSettlement(portal, form.dataset.id, value('status'), value('note'))
         return finish(t('Settlement status saved.'))
-      case 'manual-food-form': {
-        if (portal !== 'merchant' || page !== 'checkout' || pendingForms.has(app.querySelector('#order-form'))) return
-        if (data.canteenMenuEnabled) {
-          refreshOrder()
-          return notify(t('The food menu is now enabled. Tap an item to add it.'))
-        }
-        const details = foodItem(value('name'), value('price'))
-        const id = `manual-${JSON.stringify([details.name, details.price])}`
-        addToOrder({ id, ...details, manual: true })
-        form.reset()
+      case 'pos-form': {
+        if (portal !== 'merchant' || page !== 'checkout' || orderPending) return
+        addToOrder(posItem(values.category, value('price')))
+        form.elements.price.value = posPrice = ''
         form.querySelector('.error').textContent = ''
-        form.elements.name.focus({ preventScroll: true })
         return
       }
       case 'menu-item-form':
@@ -1143,33 +1167,42 @@ document.addEventListener('submit', async event => {
       }
       case 'scan-form': return findCard(value('code'))
       case 'order-form': {
+        if (portal !== 'merchant' || page !== 'checkout' || orderPending) return
         const code = scannedCode
-        const menuEnabled = data.canteenMenuEnabled
         const order = [...orderCart.values()]
         if (!code || !order.length) throw new Error(t('Find a student card and select at least one food item.'))
         let saleDay
-        await update(state => {
-          const child = findStudentByCode(state, code)
-          if (!child) throw new Error(t('This QR is no longer active. Scan the current card.'))
-          if (menuEnabled !== state.canteenMenuEnabled) throw new MenuChangedError(t('The menu setting changed. Review the order before charging.'))
-          const items = order.map(({ id, revision, quantity, manual, name, price }) => {
-            if (manual) return { name, price, quantity }
-            const item = state.canteenMenu.find(entry => entry.id === id)
-            if (!item || item.revision !== revision) throw new MenuChangedError(t('The menu changed. Review the updated order before charging.'))
-            return { name: item.name, price: item.price, quantity }
+        orderPending = true
+        paintCart()
+        try {
+          await update(state => {
+            const child = findStudentByCode(state, code)
+            if (!child) throw new Error(t('This QR is no longer active. Scan the current card.'))
+            const items = order.map(({ id, revision, quantity, manual, name, price }) => {
+              if (manual) return { name, price, quantity, manual }
+              if (!state.canteenMenuEnabled) throw new MenuChangedError(t('The menu setting changed. Review the order before charging.'))
+              const item = state.canteenMenu.find(entry => entry.id === id)
+              if (!item || item.revision !== revision) throw new MenuChangedError(t('The menu changed. Review the updated order before charging.'))
+              return { name: item.name, price: item.price, quantity }
+            })
+            const amount = total(items)
+            if (child.balance < amount) throw new Error(t('The student card has insufficient points.'))
+            const now = new Date()
+            const { remaining } = dailySpending(child, state.sales, now)
+            if (remaining !== null && amount > remaining) {
+              throw new Error(t('Daily limit exceeded. This child has {0} pts left today.', [points(remaining)]))
+            }
+            child.balance = round(child.balance - amount)
+            saleDay = spendingDay(now)
+            const saleId = crypto.randomUUID()
+            state.sales.unshift({ id: saleId, childId: child.id, child: child.name, classroom: child.classroom, school: child.school, parent: state.parent.name, phone: state.parent.phone, items, total: amount, date: now.toISOString() })
+            log(state, 'sale', 'Canteen purchase', `${child.name} · ${items.map(item => item.name).join(', ')}`, -amount, saleId)
           })
-          const amount = total(items)
-          if (child.balance < amount) throw new Error(t('The student card has insufficient points.'))
-          const now = new Date()
-          const { remaining } = dailySpending(child, state.sales, now)
-          if (remaining !== null && amount > remaining) {
-            throw new Error(t('Daily limit exceeded. This child has {0} pts left today.', [points(remaining)]))
-          }
-          child.balance = round(child.balance - amount)
-          saleDay = spendingDay(now)
-          state.sales.unshift({ id: crypto.randomUUID(), childId: child.id, child: child.name, classroom: child.classroom, school: child.school, parent: state.parent.name, phone: state.parent.phone, items, total: amount, date: now.toISOString() })
-          log(state, 'sale', 'Canteen purchase', `${child.name} · ${items.map(item => item.name).join(', ')}`, -amount)
-        })
+        } finally {
+          orderPending = false
+          if (page === 'checkout') paintCart()
+        }
+        if (portal !== 'merchant' || page !== 'checkout') return
         scannedCode = ''
         salesReportDay = saleDay
         navigate('merchant', 'records')
@@ -1195,9 +1228,10 @@ window.addEventListener('storage', event => {
       return
     }
     if (page === 'checkout' && oldMenuEnabled !== data.canteenMenuEnabled) {
+      const hasMenuItems = [...orderCart.values()].some(item => !item.manual)
       stopCamera()
       refreshOrder()
-      notify(t('The food menu setting changed. Review the order before charging.'))
+      if (hasMenuItems) notify(t('The food menu setting changed. Review the order before charging.'))
     }
     refreshLowWalletAlert()
     refreshDailySpending()
