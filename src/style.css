@@ -18,7 +18,6 @@ a { color: inherit; text-decoration: none; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #e80469; outline-offset: 3px; }
 svg { width: 19px; height: 19px; stroke-width: 1.8; flex-shrink: 0; }
 h1, h2, h3, p { margin: 0; }
-h1, h2, h3, .brand, .balance { font-family: 'Manrope Variable', 'Noto Sans Tamil Variable', system-ui, sans-serif; }
 h2 { font-size: 21px; font-weight: 800; letter-spacing: -.55px; }
 h3 { font-size: 15px; font-weight: 800; }
 p { color: var(--muted); line-height: 1.55; }
@@ -334,7 +333,6 @@ td { border-top-color: #d8cecc; }
   text-align: center;
   gap: 12px;
 }
-.splash h1 { margin: 0; }
 .loading-track {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -349,16 +347,6 @@ td { border-top-color: #d8cecc; }
 .loading-track i:nth-child(4) { background: #ec0541; animation-delay: .42s; }
 .loading-track i:nth-child(5) { background: #e80469; animation-delay: .56s; }
 @keyframes fill-tile { from { opacity: .15; } to { opacity: 1; } }
-
-.campus-brand-lockup { display: grid; justify-items: end; gap: 2px; flex: none; }
-.campus-brand-name {
-  color: var(--ink);
-  font-size: clamp(10px, 2.8vw, 14px);
-  font-weight: 900;
-  letter-spacing: .2em;
-  text-transform: uppercase;
-}
-.sidebar .campus-brand-name { font-size: 10px; }
 
 select {
   font: inherit;

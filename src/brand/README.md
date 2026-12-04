@@ -1,14 +1,9 @@
 # Jomkumpul artwork
 
-Upload the original transparent PNG files to this folder using these exact filenames.
+The responsive Campus design uses the original artwork embedded in the supplied HTML.
 
 | Artwork | Filename |
 | --- | --- |
-| Jomkumpul Campus logo for the sign-in and all portal headers | `campus-logo.png` |
-| Campus group illustration with no headline text | `campus-group.png` |
-| Full trademarked logo for the header | `jomkumpul-wordmark.png` |
+| Campus logo for sign-in and all portal headers | `campus-responsive-logo.webp` |
+| Mascot and students for sign-in and the three portal home pages | `campus-responsive-hero.webp` |
 | Standalone gift logo for the favicon | `jomkumpul-icon.png` |
-
-The sign-in page uses the generated `campus-hero.webp` illustration until the original Campus artwork is available. The original Jomkumpul mark and a separate Campus label serve as the header branding until the Campus logo is available.
-
-Preserve the source pixels and transparency of original assets. The app picks up these PNG filenames during its next build.

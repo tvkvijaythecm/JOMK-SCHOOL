@@ -77,6 +77,4 @@ The picker uses [OpenStreetMap](https://www.openstreetmap.org/copyright) via Ove
 
 ## Official branding
 
-Place the original Campus PNG in `src/brand/` as `campus-logo.png`. The sign-in page and all three portals use that file in their headers at its native proportions. See [the asset list](src/brand/README.md) for the sign-in artwork and gift logo filenames.
-
-The Cream Sticker design applies to sign-in and all three portals. Place the sign-in group illustration in `src/brand/` as `campus-group.png`. The headline appears separately so it can follow the selected language.
+The responsive Campus design uses the supplied wordmark for sign-in and all three portal headers. The sign-in page and portal home pages share the Campus illustration. See [the artwork files](src/brand/README.md).

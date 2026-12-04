@@ -6,6 +6,7 @@ const translations = { ms, ta }
 export const languages = { en: 'English', ms: 'Bahasa Melayu', ta: 'தமிழ்' }
 const savedLanguage = localStorage.getItem(storageKey)
 export let language = Object.hasOwn(languages, savedLanguage) ? savedLanguage : 'en'
+if (savedLanguage !== null && savedLanguage !== language) localStorage.removeItem(storageKey)
 document.documentElement.lang = language
 
 export function setLanguage(value) {

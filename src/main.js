@@ -7,10 +7,8 @@ import { createIcons,
   Utensils, CupSoda, Cookie, Globe,
 } from 'lucide'
 import '@fontsource-variable/dm-sans/wght.css'
-import '@fontsource-variable/manrope/wght.css'
+import '@fontsource-variable/montserrat/wght.css'
 import '@fontsource-variable/noto-sans-tamil/wght.css'
-import '@fontsource-variable/nunito-sans/wght.css'
-import '@fontsource-variable/rubik/wght.css'
 import { data, update, log, money, points, dateLabel, round, cardCode, findStudentByCode, refreshWorkspace, workspaceStorageKey, currentParentAccountId, escapeHtml as e } from './store.js'
 import { roles, messagePrefix, messagePeers, getMessages, sendMessage, markMessagesRead, renderThread } from './messages.js'
 import { replaceQr, replacementSection, replacementForm } from './qr-replacements.js'
@@ -31,11 +29,11 @@ import { schoolField, setupSchoolPicker } from './school-picker.js'
 import { supportChatMarkup, setupSupportChat } from './support-chat.js'
 import { isHelpRole } from './support-guide.js'
 import solarIcons from './solar-icons.json'
-import stickerStudent from './brand/sticker-student.jpg'
-import campusIllustration from './brand/campus-hero.webp'
-import campusTamilHeading from './brand/campus-tamil-heading.webp'
+import campusLogo from './brand/campus-responsive-logo.webp'
+import campusIllustration from './brand/campus-responsive-hero.webp'
+import officialIcon from './brand/jomkumpul-icon.png'
 import './style.css'
-import './cream-sticker.css'
+import './campus.css'
 
 const clockFormat = () => new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : locale(), {
   timeZone: 'Asia/Kuala_Lumpur', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
@@ -49,7 +47,6 @@ const lowWalletThreshold = 49
 const pendingForms = new WeakSet()
 let portal = null
 let loginRole = ''
-let entryMenuOpen = false
 let merchantAccount = null
 let page
 let salesReportDay = ''
@@ -71,6 +68,8 @@ let lastSpendingDay
 const icon = name => `<i data-lucide="${name}" aria-hidden="true"></i>`
 const btn = (label, action, glyph, style = 'primary', id = '') => `<button type="button" class="button ${style}" data-action="${action}" ${id ? `data-id="${e(id)}"` : ''}>${glyph ? icon(glyph) : ''}${label}</button>`
 const photo = (child, cls = 'avatar') => child.photo ? `<img class="${cls}" src="${e(child.photo)}" alt="">` : `<span class="${cls} initials">${e(child.name.slice(0, 1))}</span>`
+const campusBrand = `<img class="official-wordmark" src="${e(campusLogo)}" width="655" height="225" alt="Jomkumpul Campus">`
+const campusArtwork = className => `<img class="${className}" src="${e(campusIllustration)}" width="941" height="548" alt="">`
 const nav = {
   admin: [['dashboard', 'layout-dashboard', 'Dashboard'], ['accounts', 'users-round', 'Accounts'], ['transactions', 'wallet', 'Transactions'], ['records', 'receipt-text', 'Sales records'], ['settlements', 'clipboard-check', 'Settlements']],
   parent: [['overview', 'layout-dashboard', 'Overview'], ['wallet', 'wallet', 'My wallet'], ['children', 'users-round', 'My children'], ['activity', 'history', 'Activity']],
@@ -141,15 +140,16 @@ function navigate(nextPortal, nextPage) {
   }
   portal = nextPortal
   page = nextPage
-  if (portal) {
-    entryMenuOpen = false
-    refreshWorkspace()
-  }
+  if (portal) refreshWorkspace()
   render()
   window.scrollTo(0, 0)
 }
 function heading(kicker, title, subtitle, button = '') {
-  return `<div class="page-heading"><div><div class="eyebrow">${kicker}</div><h1>${title}</h1><p>${subtitle}</p></div>${button}</div>`
+  const home = page === nav[portal][0][0]
+  return `<header class="page-heading${home ? ' home-heading' : ''}">
+    <div class="page-heading-copy"><div class="eyebrow">${kicker}</div><h1>${title}</h1><p>${subtitle}</p></div>
+    ${button}${home ? campusArtwork('home-heading-art') : ''}
+  </header>`
 }
 function lowWalletAlert() {
   return `<aside id="low-wallet-alert" aria-label="${t('Wallet alert')}" hidden>
@@ -276,32 +276,11 @@ function settlementsPage() {
   return heading(admin ? t('JOMKUMPUL PORTAL') : t('MERCHANT DASHBOARD'), t('Daily settlements'), subtitle) +
     (admin ? '' : availableSettlements(data)) + settlementHistory(data, admin)
 }
-const brandAssets = import.meta.glob('./brand/*.png', {
-  eager: true,
-  import: 'default',
-  query: '?url&no-inline',
-})
-const officialIcon = brandAssets['./brand/jomkumpul-icon.png']
-const officialWordmark = brandAssets['./brand/jomkumpul-wordmark.png']
-const wordmark = officialWordmark
-  ? `<img class="official-wordmark" src="${e(officialWordmark)}" alt="Jomkumpul">`
-  : '<span>Jomkumpul</span>'
-
-if (officialIcon) {
-  const favicon = document.createElement('link')
-  favicon.rel = 'icon'
-  favicon.type = 'image/png'
-  favicon.href = officialIcon
-  document.head.append(favicon)
-}
-
-function entryArtwork(name, className, alt = '') {
-  const source = brandAssets[`./brand/${name}.png`]
-  return source ? `<img class="${className}" src="${e(source)}" alt="${e(alt)}">` : ''
-}
-
-const campusBrand = entryArtwork('campus-logo', 'official-wordmark', 'Jomkumpul Campus') ||
-  `<span class="campus-brand-lockup">${wordmark}<span class="campus-brand-name">Campus</span></span>`
+const favicon = document.createElement('link')
+favicon.rel = 'icon'
+favicon.type = 'image/png'
+favicon.href = officialIcon
+document.head.append(favicon)
 
 function registeredEmail(role) {
   if (role === 'parent' && data.parent.id) return data.parent.email
@@ -337,36 +316,27 @@ function merchantRegistrationDetails() {
 }
 
 function languageSelect() {
-  return `<select id="portal-language" aria-label="${t('Language')}">${Object.entries(languages)
-    .map(([id, label]) => `<option value="${id}" lang="${id}" ${language === id ? 'selected' : ''}>${label}</option>`).join('')}</select>`
+  return `<div class="language-control">${icon('globe')}<select id="portal-language" aria-label="${t('Language')}">${Object.entries(languages)
+    .map(([id, label]) => `<option value="${id}" lang="${id}" ${language === id ? 'selected' : ''}>${label}</option>`).join('')}</select></div>`
 }
 
 function campusEntryHero() {
-  const heading = language === 'ta'
-    ? `<span class="campus-hero-lettering" role="img" aria-label="நவீன பரிவர்த்தனை, திறன்மிகு மாணவர்கள்" style="--campus-lettering: url('${e(campusTamilHeading)}')"></span>`
-    : `<span>${t('Smart Pockets,')}</span> <span>${t('Smarter Students')}</span>`
-  const artwork = entryArtwork('campus-group', 'entry-campus-hero') ||
-    `<img class="entry-campus-hero" src="${e(campusIllustration)}" width="1200" height="960" alt="">`
-  return `<div class="entry-logo">${campusBrand}</div><div class="campus-hero-copy">
-    <h1 id="campus-hero-title" class="campus-hero-title">${heading}</h1>
+  return `<div class="entry-logo">${campusBrand}</div><section class="campus-hero-copy" aria-labelledby="campus-hero-title">
+    <h1 id="campus-hero-title" class="campus-hero-title"><span>${t('Smart Pockets,')}</span> <span>${t('Smarter Students')}</span></h1>
     <p>${t('Pay the Easy Way.')}</p>
-  </div>${artwork}`
+  </section>${campusArtwork('entry-campus-hero')}`
 }
 
 function entryScreen() {
-  if (loading) return `<main class="splash"><div class="sticker-portrait"><img src="${e(stickerStudent)}" alt=""></div><h1>Jomkumpul School</h1><div class="loading-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p role="status">${t('Loading your workspace…')}</p></main>`
-  return `<div class="entry-sticker-landing"><header class="entry-language">
-    <button type="button" class="entry-menu-toggle" data-action="entry-menu" aria-controls="entry-language-picker" aria-expanded="${entryMenuOpen}">${icon('globe')}<span>${t('Language')}</span></button>
-    <div class="entry-language-picker" id="entry-language-picker" ${entryMenuOpen ? '' : 'hidden'}>${languageSelect()}</div></header>
-    <main class="entry-content"><section class="entry-art entry-art-campus" aria-labelledby="campus-hero-title">
-      ${campusEntryHero()}
-    </section>
+  if (loading) return `<main class="splash">${campusBrand}<div class="loading-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p role="status">${t('Loading your workspace…')}</p></main>`
+  return `<main class="campus-entry"><header class="entry-language">${languageSelect()}</header>
+    ${campusEntryHero()}
     <section class="entry-card"><h2>${t('LOGIN')}</h2>
-    <form id="login-form"><label><span class="login-role-label">${t('Login as')}</span><select name="role" required><option value="" disabled ${loginRole ? '' : 'selected'}>${t('Select a role')}</option>${Object.entries(roles).map(([id, label]) => `<option value="${id}" ${loginRole === id ? 'selected' : ''}>${t(label)}</option>`).join('')}</select></label>
+    <form id="login-form"><label><span class="visually-hidden">${t('Login as')}</span><select name="role" required><option value="" disabled ${loginRole ? '' : 'selected'}>${t('Select a role')}</option>${Object.entries(roles).map(([id, label]) => `<option value="${id}" ${loginRole === id ? 'selected' : ''}>${t(label)}</option>`).join('')}</select></label>
     <label id="login-email-field" class="login-field-hidden">${t('Registered email')}<input id="login-email" name="email" type="email" maxlength="120" autocomplete="email" disabled></label>
     <p class="error" role="alert"></p>
     <button class="button primary full" type="submit"><span id="login-submit-label">${t('Continue')}</span> ${icon('arrow-right')}</button></form>
-    <small>${t('Demo access · registrations stay in this browser')}</small></section></main></div>`
+    <small>${t('Demo access · registrations stay in this browser')}</small></section></main>`
 }
 
 function parentSearch() {
@@ -512,7 +482,7 @@ function render() {
   const [primary] = pagesForRole.splice(pagesForRole.findIndex(([id]) => id === primaryPage), 1)
   pagesForRole.splice(Math.floor(pagesForRole.length / 2), 0, primary)
   app.innerHTML = `<aside class="sidebar"><a class="brand" href="#" data-action="home" aria-label="Jomkumpul Campus">${campusBrand}</a>
-    <div class="nav-group"><div class="nav-label">${t('{0} PORTAL', [role.toUpperCase()])}</div><nav aria-label="${t('{0} navigation', [role])}">${pagesForRole.map(([id, glyph, label]) => `<button class="nav-button ${page === id ? 'active' : ''}${id === primaryPage ? ' sticker-primary-tab' : ''}" data-action="nav" data-id="${id}" ${page === id ? 'aria-current="page"' : ''} ${id === 'messages' ? 'aria-describedby="message-unread-label"' : ''}>
+    <div class="nav-group"><div class="nav-label">${t('{0} PORTAL', [role.toUpperCase()])}</div><nav aria-label="${t('{0} navigation', [role])}">${pagesForRole.map(([id, glyph, label]) => `<button class="nav-button ${page === id ? 'active' : ''}${id === primaryPage ? ' portal-primary-tab' : ''}" data-action="nav" data-id="${id}" ${page === id ? 'aria-current="page"' : ''} ${id === 'messages' ? 'aria-describedby="message-unread-label"' : ''}>
       ${icon(glyph)}<span>${t(label)}</span>${id === 'messages' ? '<span class="message-badge" data-message-unread aria-hidden="true" hidden></span>' : ''}
     </button>`).join('')}</nav><span id="message-unread-label" class="visually-hidden"></span></div>
     <div class="sidebar-bottom"><div class="side-profile"><span class="profile-icon">${icon('user-round')}</span><div><strong>${e(portal === 'parent' ? data.parent.name : portal === 'merchant' ? merchantAccount?.company ?? role : role)}</strong><small>${t('Demo account')}</small></div></div></div>
@@ -704,16 +674,6 @@ function finish(message) {
   render()
   notify(message)
 }
-function setEntryMenu(open) {
-  entryMenuOpen = open
-  app.querySelector('.entry-menu-toggle').setAttribute('aria-expanded', String(open))
-  app.querySelector('#entry-language-picker').hidden = !open
-}
-app.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || !entryMenuOpen || !event.target.closest('.entry-language')) return
-  setEntryMenu(false)
-  app.querySelector('.entry-menu-toggle').focus()
-})
 document.addEventListener('click', async event => {
   const button = event.target.closest('[data-action]')
   if (!button) return
@@ -721,10 +681,6 @@ document.addEventListener('click', async event => {
   const { action, id } = button.dataset
   try {
     switch (action) {
-      case 'entry-menu':
-        setEntryMenu(!entryMenuOpen)
-        if (entryMenuOpen) app.querySelector('#portal-language').focus()
-        return
       case 'home': return navigate(portal, nav[portal][0][0])
       case 'logout':
         sessionStorage.removeItem(roleKey)
@@ -992,7 +948,6 @@ document.addEventListener('change', async event => {
   }
   if (event.target.id === 'portal-language') {
     if (!setLanguage(event.target.value)) return
-    entryMenuOpen = false
     portalClockFormat = clockFormat()
     stopCamera()
     const drafts = ['#login-email', '#scan-form [name="code"]']
@@ -1003,7 +958,7 @@ document.addEventListener('change', async event => {
       const field = app.querySelector(selector)
       if (field && value !== undefined) field.value = value
     }
-    app.querySelector(portal ? '#portal-language' : '.entry-menu-toggle').focus({ preventScroll: true })
+    app.querySelector('#portal-language').focus({ preventScroll: true })
     return
   }
   if (event.target.id === 'transaction-filter') {
