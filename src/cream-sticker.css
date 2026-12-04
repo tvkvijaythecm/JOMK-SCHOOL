@@ -33,12 +33,12 @@ h2, h3, h4 { font-weight: 700; }
 section { margin-top: 24px; }
 .topbar { min-height: 56px; }
 
-.guide, .panel, .child-card, .empty, .table-wrap, .wallet-card, .entry-card, dialog {
+.guide, .panel, .child-card, .empty, .table-wrap, .wallet-card, .entry-card, .entry-art-campus, dialog {
   border-width: 2px;
   border-radius: 40px;
   box-shadow: none;
 }
-.wallet-card, .entry-card { box-shadow: var(--shadow); }
+.wallet-card, .entry-card, .entry-art-campus { box-shadow: var(--shadow); }
 .wallet-decoration { color: var(--secondary); opacity: .21; }
 .balance { font-size: clamp(48px, 7vw, 88px); color: var(--primary-ink); }
 .stat > strong { font-size: 26px; line-height: 1.15; letter-spacing: -.02em; }
@@ -111,7 +111,6 @@ input, select, #login-form select, .file-display {
 #low-wallet-alert .activity-icon { background: var(--primary-tint); color: var(--primary-ink); }
 #low-wallet-alert .button { min-height: 44px; }
 
-.entry-sticker { gap: 20px; }
 .sticker-portrait {
   width: min(93%, 354px);
   aspect-ratio: 4 / 5;

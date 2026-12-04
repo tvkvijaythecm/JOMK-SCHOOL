@@ -59,7 +59,7 @@ p { line-height: 1.4; }
 .top-grid, .child-grid, .merchant-grid, .menu-list, .replacement-list, .settlement-list { gap: 16px; }
 section { margin-top: 32px; }
 
-.guide, .panel, .child-card, .empty, .table-wrap, .wallet-card, .entry-card, dialog {
+.guide, .panel, .child-card, .empty, .table-wrap, .wallet-card, .entry-card, .entry-art-campus, dialog {
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 32px;
@@ -187,17 +187,6 @@ dialog::backdrop { background: #2d34365e; }
 .entry { background: transparent; }
 .entry::before { display: none; }
 .entry-content { padding-inline: var(--gutter); gap: 16px; }
-.entry-storybook {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 8px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.entry-storybook h1 { max-width: 18ch; text-wrap: balance; }
 .storybook-hero { position: relative; isolation: isolate; width: min(100%, 460px); }
 .storybook-hero::before {
   content: '';
@@ -212,7 +201,7 @@ dialog::backdrop { background: #2d34365e; }
 }
 @keyframes storybook-glow { to { opacity: .2; } }
 .storybook-illustration { display: block; width: 100%; height: auto; filter: drop-shadow(0 8px 10px #2d343620); }
-.splash .storybook-illustration { width: min(55vw, 230px); }
+.splash .storybook-hero { width: min(55vw, 230px); }
 .loading-track { gap: 4px; border: 0; box-shadow: none; }
 .loading-track i { height: 9px; border-radius: 12px; background: var(--primary); }
 .loading-track i + i { border: 0; }

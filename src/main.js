@@ -33,6 +33,7 @@ import { isHelpRole } from './support-guide.js'
 import storybookIcons from './storybook-icons.json'
 import storybookWallet from './brand/storybook-wallet.svg'
 import stickerStudent from './brand/sticker-student.jpg'
+import campusIllustration from './brand/campus-hero.webp'
 import './style.css'
 import liquidGlassStyles from './liquid-glass.css?inline'
 import storybookStyles from './cream-storybook.css?inline'
@@ -306,8 +307,11 @@ if (officialIcon) {
 
 function entryArtwork(name, className, alt = '') {
   const source = brandAssets[`./brand/${name}.png`]
-  return source ? `<img class="${className}" src="${e(source)}" alt="${alt}">` : ''
+  return source ? `<img class="${className}" src="${e(source)}" alt="${e(alt)}">` : ''
 }
+
+const campusBrand = entryArtwork('campus-logo', 'official-wordmark', 'Jomkumpul Campus') ||
+  `<span class="campus-brand-lockup">${wordmark}<span class="campus-brand-name">Campus</span></span>`
 
 function registeredEmail(role) {
   if (role === 'parent' && data.parent.id) return data.parent.email
@@ -354,16 +358,15 @@ function entryScreen() {
   const portrait = `<div class="sticker-portrait"><img src="${e(stickerStudent)}" alt=""></div>`
   const themeArt = storybook ? `<div class="storybook-hero">${illustration}</div>` : sticker ? portrait : ''
   if (loading) return `<main class="splash">${themeArt || entryArtwork('running-mascot', 'running-mascot') || brandLogo}<h1>Jomkumpul School</h1><div class="loading-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p role="status">${t('Loading your workspace…')}</p></main>`
-  return `<div class="entry"><header class="entry-brand brand">${wordmark}<div class="entry-header-tools"><span class="entry-portal-label">${t('School portal')}</span>
+  const campusHero = entryArtwork('smart-pockets', 'entry-campus-hero', t('Smart Pockets, Smarter Students. Jomkumpul Campus students and mascots holding QR cards.'))
+  return `<div class="entry"><header class="entry-brand brand">${campusBrand}<div class="entry-header-tools"><span class="entry-portal-label">${t('School portal')}</span>
     <select id="style-version" aria-label="${t('Style')}">${Object.entries(styles).map(([id, label]) => `<option value="${id}" ${selectedStyle === id ? 'selected' : ''}>${t(label)}</option>`).join('')}</select>${languageSelect()}</div></header>
-    <main class="entry-content">${themeArt ? `<section class="entry-art entry-storybook${sticker ? ' entry-sticker' : ''}">
-      ${themeArt}<h1>${t('From Wallet to Canteen')}</h1>
-    </section>` : `<section class="entry-art">
-      <div class="eyebrow">JOMKUMPUL SCHOOL</div>
-      <h1>${(language === 'en' && entryArtwork('wallet-to-canteen', 'entry-lettering', t('From Wallet to Canteen'))) ||
-        `<span class="entry-headline">${t('From Wallet to Canteen')}</span>`}</h1>
-      ${entryArtwork('schoolboy-mascots', 'entry-mascots', t('Four schoolboy mascots sharing a QR card'))}
-    </section>`}
+    <main class="entry-content"><section class="entry-art entry-art-campus" aria-labelledby="campus-hero-title">
+      ${campusHero ? `<h1 id="campus-hero-title">${campusHero}</h1>` : `
+        <h1 id="campus-hero-title" class="campus-hero-title">${t('Smart Pockets, Smarter Students')}</h1>
+        <img class="entry-campus-hero" src="${e(campusIllustration)}" width="1200" height="960" alt="">
+      `}
+    </section>
     <section class="entry-card"><h2>${t('Sign in')}</h2><p>${t('Select a portal to register or log in.')}</p>
     <form id="login-form"><label>${t('Login as')}<select name="role" required><option value="" disabled ${loginRole ? '' : 'selected'}>${t('Select a role')}</option>${Object.entries(roles).map(([id, label]) => `<option value="${id}" ${loginRole === id ? 'selected' : ''}>${t(label)}</option>`).join('')}</select></label>
     <label id="login-email-field" class="login-field-hidden">${t('Registered email')}<input id="login-email" name="email" type="email" maxlength="120" autocomplete="email" disabled></label>
@@ -516,7 +519,7 @@ function render() {
     const [primary] = pagesForRole.splice(pagesForRole.findIndex(([id]) => id === primaryPage), 1)
     pagesForRole.splice(Math.floor(pagesForRole.length / 2), 0, primary)
   }
-  app.innerHTML = `<aside class="sidebar"><a class="brand" href="#" data-action="home">${wordmark}</a>
+  app.innerHTML = `<aside class="sidebar"><a class="brand" href="#" data-action="home" aria-label="Jomkumpul Campus">${campusBrand}</a>
     <div class="nav-group"><div class="nav-label">${t('{0} PORTAL', [role.toUpperCase()])}</div><nav aria-label="${t('{0} navigation', [role])}">${pagesForRole.map(([id, glyph, label]) => `<button class="nav-button ${page === id ? 'active' : ''}${id === primaryPage ? ' sticker-primary-tab' : ''}" data-action="nav" data-id="${id}" ${page === id ? 'aria-current="page"' : ''} ${id === 'messages' ? 'aria-describedby="message-unread-label"' : ''}>
       ${icon(glyph)}<span>${t(label)}</span>${id === 'messages' ? '<span class="message-badge" data-message-unread aria-hidden="true" hidden></span>' : ''}
     </button>`).join('')}</nav><span id="message-unread-label" class="visually-hidden"></span></div>

@@ -77,6 +77,6 @@ The picker uses [OpenStreetMap](https://www.openstreetmap.org/copyright) via Ove
 
 ## Official branding
 
-Place the two original PNGs in `src/brand/`. Use `jomkumpul-icon.png` for the standalone gift artwork and `jomkumpul-wordmark.png` for the full horizontal logo. Keep the files intact. The app serves the original images at their native proportions and uses plain product text when the wordmark is unavailable.
+Place the original Campus PNG in `src/brand/` as `campus-logo.png`. The sign-in page and all three portals use that file in their headers at its native proportions. See [the asset list](src/brand/README.md) for the sign-in artwork and gift logo filenames.
 
 Place the sign-in artwork in the same directory as `wallet-to-canteen.png` and `schoolboy-mascots.png`. Use `running-mascot.png` for the loading screen. The sign-in layout uses text when the lettering image is unavailable.
