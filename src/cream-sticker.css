@@ -493,15 +493,47 @@ html[lang="ta"] .entry-card h2 { font-size: clamp(32px, 3.95vw, 86px); }
   font-size: clamp(12px, 1.42vw, 31px);
 }
 
-@media (min-width: 801px) {
-  .entry-logo { transform: translateX(-1vw); }
-  html[lang="en"] .campus-hero-copy { margin-block-start: max(-14px, -.65vw); }
-  html[lang="ta"] .campus-hero-copy { margin: max(-28px, -1.3vw) 0 0; }
-  html[lang="ta"] .campus-hero-copy p { margin-block-end: max(-12px, -.6vw); }
-  html[lang="ms"] .entry-card { margin-bottom: clamp(24px, 4.25vw, 90px); }
-  html[lang="ta"] .entry-card { margin-bottom: clamp(22px, 3.5vw, 74px); }
-  .entry-card h2 { padding-inline-end: 3.6vw; }
-  html[lang="en"] .entry-card h2 { padding-inline-end: 10vw; letter-spacing: .025em; }
+@media (width > 800px) {
+  .entry-content {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(26px, 3.5vw, 82px);
+    width: min(100%, 2560px);
+    min-height: 100dvh;
+    padding: clamp(28px, 3.3svh, 59px) clamp(26px, 4.35vw, 112px) clamp(12px, 1.2svh, 22px);
+  }
+  .entry-art-campus { gap: clamp(6px, .8svh, 12px); }
+  .entry-logo { width: min(96%, 79svh, 1080px); }
+  .campus-hero-copy { width: 100%; margin: 0; }
+  .campus-hero-title { font-size: clamp(24px, min(3vw, 4.35svh), 66px); line-height: 1.18; }
+  .campus-hero-lettering {
+    width: min(90%, 48svh, 640px);
+    aspect-ratio: 2.4;
+    margin: 0 auto;
+    mask-size: 100% auto;
+  }
+  .campus-hero-copy p {
+    margin: clamp(4px, .65svh, 9px) 0 0;
+    font-size: clamp(16px, min(2.1vw, 3.5svh), 48px);
+  }
+  .entry-campus-hero { width: min(100%, 65svh, 1050px); margin: 0; }
+  html[lang="ta"] .entry-campus-hero { width: min(100%, 59svh, 940px); }
+
+  .entry-card { margin: 0; }
+  .entry-card h2 {
+    margin-bottom: clamp(24px, 4.2svh, 62px);
+    font-size: clamp(36px, min(4.8vw, 9svh), 112px);
+  }
+  html[lang="en"] .entry-card h2 {
+    margin-bottom: clamp(24px, 4.2svh, 62px);
+    font-size: clamp(44px, min(5.4vw, 10svh), 126px);
+  }
+  html[lang="ta"] .entry-card h2 { font-size: clamp(32px, min(4.3vw, 8svh), 102px); }
+  .entry-card form { gap: clamp(16px, 2.9svh, 42px); }
+  .entry-card :is(select[name="role"], #login-email) {
+    min-height: clamp(48px, min(5.7vw, 10svh), 132px);
+  }
+  .entry-card .button.primary { min-height: clamp(48px, min(6.2vw, 11svh), 142px); }
 }
 
 @media (max-width: 800px) {
