@@ -4,7 +4,7 @@ import jsQR from 'jsqr'
 import { createIcons,
   QrCode, UsersRound, ReceiptText, Store, ScanLine, ArrowUpRight, Wallet, LayoutDashboard, History,
   Sparkles, Plus, ShoppingBag, ArrowRight, Check, ChevronRight, UserRound, X, Download, Upload, Printer, LogOut, MessageSquare, Bell, Send, ClipboardCheck, Settings,
-  Utensils, CupSoda, Cookie,
+  Utensils, CupSoda, Cookie, Menu,
 } from 'lucide'
 import '@fontsource-variable/dm-sans/wght.css'
 import '@fontsource-variable/manrope/wght.css'
@@ -30,23 +30,12 @@ import { groupSalesByDay, orderItemName, saleReceipt } from './sales-reports.js'
 import { schoolField, setupSchoolPicker } from './school-picker.js'
 import { supportChatMarkup, setupSupportChat } from './support-chat.js'
 import { isHelpRole } from './support-guide.js'
-import storybookIcons from './storybook-icons.json'
-import storybookWallet from './brand/storybook-wallet.svg'
+import solarIcons from './solar-icons.json'
 import stickerStudent from './brand/sticker-student.jpg'
 import campusIllustration from './brand/campus-hero.webp'
+import campusTamilHeading from './brand/campus-tamil-heading.webp'
 import './style.css'
-import liquidGlassStyles from './liquid-glass.css?inline'
-import storybookStyles from './cream-storybook.css?inline'
-import stickerStyles from './cream-sticker.css?inline'
-
-const styleKey = 'jomkumpul-school-style'
-const styles = { sticker: 'Cream Sticker', glass: 'Liquid Glass', storybook: 'Cream Storybook' }
-const themeCss = { sticker: `${storybookStyles}\n${stickerStyles}`, glass: liquidGlassStyles, storybook: storybookStyles }
-const savedStyle = localStorage.getItem(styleKey)
-let selectedStyle = savedStyle === 'brutalism' ? 'storybook' : Object.hasOwn(styles, savedStyle) ? savedStyle : 'sticker'
-const themeSheet = document.createElement('style')
-themeSheet.textContent = themeCss[selectedStyle]
-document.head.append(themeSheet)
+import './cream-sticker.css'
 
 const clockFormat = () => new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : locale(), {
   timeZone: 'Asia/Kuala_Lumpur', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
@@ -60,6 +49,7 @@ const lowWalletThreshold = 49
 const pendingForms = new WeakSet()
 let portal = null
 let loginRole = ''
+let entryMenuOpen = false
 let merchantAccount = null
 let page
 let salesReportDay = ''
@@ -87,19 +77,17 @@ const nav = {
   merchant: [['checkout', 'scan-line', 'Checkout'], ['settings', 'settings', 'Settings'], ['records', 'receipt-text', 'Sales records'], ['settlements', 'clipboard-check', 'Settlements']],
 }
 const messagesNav = ['messages', 'message-square', 'Messages']
-const stickerPrimaryPages = { admin: 'dashboard', parent: 'wallet', merchant: 'checkout' }
+const primaryPages = { admin: 'dashboard', parent: 'wallet', merchant: 'checkout' }
 const icons = {
   QrCode, UsersRound, ReceiptText, Store, ScanLine, ArrowUpRight, Wallet, LayoutDashboard, History,
   Sparkles, Plus, ShoppingBag, ArrowRight, Check, ChevronRight, UserRound, X, Download, Upload, Printer, LogOut, MessageSquare, Bell, Send, ClipboardCheck, Settings,
-  Utensils, CupSoda, Cookie,
+  Utensils, CupSoda, Cookie, Menu,
 }
 function paintIcons() {
-  if (selectedStyle !== 'glass') {
-    for (const placeholder of document.querySelectorAll('i[data-lucide]')) {
-      const name = placeholder.dataset.lucide
-      if (!Object.hasOwn(storybookIcons, name)) continue
-      placeholder.outerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" class="storybook-icon" aria-hidden="true">${storybookIcons[name]}</svg>`
-    }
+  for (const placeholder of document.querySelectorAll('i[data-lucide]')) {
+    const name = placeholder.dataset.lucide
+    if (!Object.hasOwn(solarIcons, name)) continue
+    placeholder.outerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" class="solar-icon" aria-hidden="true">${solarIcons[name]}</svg>`
   }
   createIcons({ icons })
 }
@@ -153,7 +141,10 @@ function navigate(nextPortal, nextPage) {
   }
   portal = nextPortal
   page = nextPage
-  if (portal) refreshWorkspace()
+  if (portal) {
+    entryMenuOpen = false
+    refreshWorkspace()
+  }
   render()
   window.scrollTo(0, 0)
 }
@@ -292,7 +283,6 @@ const brandAssets = import.meta.glob('./brand/*.png', {
 })
 const officialIcon = brandAssets['./brand/jomkumpul-icon.png']
 const officialWordmark = brandAssets['./brand/jomkumpul-wordmark.png']
-const brandLogo = officialIcon ? `<img class="brand-mark" src="${e(officialIcon)}" alt="">` : ''
 const wordmark = officialWordmark
   ? `<img class="official-wordmark" src="${e(officialWordmark)}" alt="Jomkumpul">`
   : '<span>Jomkumpul</span>'
@@ -351,21 +341,25 @@ function languageSelect() {
     .map(([id, label]) => `<option value="${id}" lang="${id}" ${language === id ? 'selected' : ''}>${label}</option>`).join('')}</select>`
 }
 
+function campusEntryHero() {
+  const heading = language === 'ta'
+    ? `<img class="campus-hero-lettering" src="${e(campusTamilHeading)}" width="1100" height="550" alt="நவீன பரிவர்த்தனை, திறன்மிகு மாணவர்கள்">`
+    : t('Smart Pockets, Smarter Students')
+  const artwork = entryArtwork('campus-group', 'entry-campus-hero') ||
+    `<img class="entry-campus-hero" src="${e(campusIllustration)}" width="1200" height="960" alt="">`
+  return `<div class="campus-hero-copy">
+    <h1 id="campus-hero-title" class="campus-hero-title">${heading}</h1>
+    <p>${t('Save smarter. Enjoy campus life more.')}</p>
+  </div>${artwork}`
+}
+
 function entryScreen() {
-  const storybook = selectedStyle === 'storybook'
-  const sticker = selectedStyle === 'sticker'
-  const illustration = `<img class="storybook-illustration" src="${e(storybookWallet)}" width="560" height="560" alt="">`
-  const portrait = `<div class="sticker-portrait"><img src="${e(stickerStudent)}" alt=""></div>`
-  const themeArt = storybook ? `<div class="storybook-hero">${illustration}</div>` : sticker ? portrait : ''
-  if (loading) return `<main class="splash">${themeArt || entryArtwork('running-mascot', 'running-mascot') || brandLogo}<h1>Jomkumpul School</h1><div class="loading-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p role="status">${t('Loading your workspace…')}</p></main>`
-  const campusHero = entryArtwork('smart-pockets', 'entry-campus-hero', t('Smart Pockets, Smarter Students. Jomkumpul Campus students and mascots holding QR cards.'))
-  return `<div class="entry"><header class="entry-brand brand">${campusBrand}<div class="entry-header-tools"><span class="entry-portal-label">${t('School portal')}</span>
-    <select id="style-version" aria-label="${t('Style')}">${Object.entries(styles).map(([id, label]) => `<option value="${id}" ${selectedStyle === id ? 'selected' : ''}>${t(label)}</option>`).join('')}</select>${languageSelect()}</div></header>
+  if (loading) return `<main class="splash"><div class="sticker-portrait"><img src="${e(stickerStudent)}" alt=""></div><h1>Jomkumpul School</h1><div class="loading-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p role="status">${t('Loading your workspace…')}</p></main>`
+  return `<div class="entry entry-sticker-landing"><header class="entry-brand brand">${campusBrand}
+    <button type="button" class="entry-menu-toggle" data-action="entry-menu" aria-label="${t('Language')}" aria-controls="entry-header-tools" aria-expanded="${entryMenuOpen}">${icon('menu')}</button>
+    <div class="entry-header-tools" id="entry-header-tools"><span class="entry-portal-label">${t('School portal')}</span>${languageSelect()}</div></header>
     <main class="entry-content"><section class="entry-art entry-art-campus" aria-labelledby="campus-hero-title">
-      ${campusHero ? `<h1 id="campus-hero-title">${campusHero}</h1>` : `
-        <h1 id="campus-hero-title" class="campus-hero-title">${t('Smart Pockets, Smarter Students')}</h1>
-        <img class="entry-campus-hero" src="${e(campusIllustration)}" width="1200" height="960" alt="">
-      `}
+      ${campusEntryHero()}
     </section>
     <section class="entry-card"><h2>${t('Sign in')}</h2><p>${t('Select a portal to register or log in.')}</p>
     <form id="login-form"><label>${t('Login as')}<select name="role" required><option value="" disabled ${loginRole ? '' : 'selected'}>${t('Select a role')}</option>${Object.entries(roles).map(([id, label]) => `<option value="${id}" ${loginRole === id ? 'selected' : ''}>${t(label)}</option>`).join('')}</select></label>
@@ -514,11 +508,9 @@ function render() {
   }
   const role = t(roles[portal])
   const pagesForRole = [...nav[portal], messagesNav]
-  const primaryPage = selectedStyle === 'sticker' ? stickerPrimaryPages[portal] : ''
-  if (primaryPage) {
-    const [primary] = pagesForRole.splice(pagesForRole.findIndex(([id]) => id === primaryPage), 1)
-    pagesForRole.splice(Math.floor(pagesForRole.length / 2), 0, primary)
-  }
+  const primaryPage = primaryPages[portal]
+  const [primary] = pagesForRole.splice(pagesForRole.findIndex(([id]) => id === primaryPage), 1)
+  pagesForRole.splice(Math.floor(pagesForRole.length / 2), 0, primary)
   app.innerHTML = `<aside class="sidebar"><a class="brand" href="#" data-action="home" aria-label="Jomkumpul Campus">${campusBrand}</a>
     <div class="nav-group"><div class="nav-label">${t('{0} PORTAL', [role.toUpperCase()])}</div><nav aria-label="${t('{0} navigation', [role])}">${pagesForRole.map(([id, glyph, label]) => `<button class="nav-button ${page === id ? 'active' : ''}${id === primaryPage ? ' sticker-primary-tab' : ''}" data-action="nav" data-id="${id}" ${page === id ? 'aria-current="page"' : ''} ${id === 'messages' ? 'aria-describedby="message-unread-label"' : ''}>
       ${icon(glyph)}<span>${t(label)}</span>${id === 'messages' ? '<span class="message-badge" data-message-unread aria-hidden="true" hidden></span>' : ''}
@@ -712,6 +704,14 @@ function finish(message) {
   render()
   notify(message)
 }
+app.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !entryMenuOpen || !event.target.closest('.entry-sticker-landing .entry-brand')) return
+  const toggle = app.querySelector('.entry-menu-toggle')
+  if (!toggle.getClientRects().length) return
+  entryMenuOpen = false
+  toggle.setAttribute('aria-expanded', 'false')
+  toggle.focus()
+})
 document.addEventListener('click', async event => {
   const button = event.target.closest('[data-action]')
   if (!button) return
@@ -719,6 +719,10 @@ document.addEventListener('click', async event => {
   const { action, id } = button.dataset
   try {
     switch (action) {
+      case 'entry-menu':
+        entryMenuOpen = !entryMenuOpen
+        button.setAttribute('aria-expanded', String(entryMenuOpen))
+        return
       case 'home': return navigate(portal, nav[portal][0][0])
       case 'logout':
         sessionStorage.removeItem(roleKey)
@@ -997,18 +1001,6 @@ document.addEventListener('change', async event => {
       if (field && value !== undefined) field.value = value
     }
     app.querySelector('#portal-language').focus({ preventScroll: true })
-    return
-  }
-  if (event.target.id === 'style-version') {
-    const style = event.target.value
-    if (!Object.hasOwn(styles, style) || selectedStyle === style) return
-    const email = app.querySelector('#login-email').value
-    selectedStyle = style
-    themeSheet.textContent = themeCss[style]
-    localStorage.setItem(styleKey, style)
-    render()
-    app.querySelector('#login-email').value = email
-    app.querySelector('#style-version').focus({ preventScroll: true })
     return
   }
   if (event.target.id === 'transaction-filter') {

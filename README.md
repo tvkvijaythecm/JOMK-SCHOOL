@@ -79,4 +79,4 @@ The picker uses [OpenStreetMap](https://www.openstreetmap.org/copyright) via Ove
 
 Place the original Campus PNG in `src/brand/` as `campus-logo.png`. The sign-in page and all three portals use that file in their headers at its native proportions. See [the asset list](src/brand/README.md) for the sign-in artwork and gift logo filenames.
 
-Place the sign-in artwork in the same directory as `wallet-to-canteen.png` and `schoolboy-mascots.png`. Use `running-mascot.png` for the loading screen. The sign-in layout uses text when the lettering image is unavailable.
+The Cream Sticker design applies to sign-in and all three portals. Place the sign-in group illustration in `src/brand/` as `campus-group.png`. The headline appears separately so it can follow the selected language.

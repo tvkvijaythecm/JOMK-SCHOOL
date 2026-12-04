@@ -1,4 +1,4 @@
-Cream Storybook and Cream Sticker use Solar Bold icons by 480 Design.
+Jomkumpul Campus uses Solar Bold icons by 480 Design.
 Source: https://www.figma.com/community/file/1166831539721848736
 SVGs distributed by Iconify: https://icon-sets.iconify.design/solar/
 License: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/

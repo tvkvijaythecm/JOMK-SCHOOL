@@ -25,7 +25,6 @@ p { color: var(--muted); line-height: 1.55; }
 #app { min-height: 100vh; display: grid; grid-template-columns: 238px minmax(0, 1fr); }
 .sidebar { position: sticky; top: 0; height: 100vh; background: white; border-right: 1px solid var(--line); padding: 28px 17px 17px; display: flex; flex-direction: column; }
 .brand { display: flex; align-items: center; gap: 11px; font-size: 18px; font-weight: 800; line-height: 1.1; margin: 0 10px; letter-spacing: -.65px; width: fit-content; }
-.brand-mark { display: block; flex: none; }
 .brand small { display: block; color: #66718a; font: 700 9px 'DM Sans Variable', sans-serif; margin-top: 4px; }
 .nav-group { margin-top: 48px; }
 .nav-label { margin: 0 12px 11px; color: #62595c; font-size: 10px; font-weight: 800; letter-spacing: 1.25px; }
@@ -407,9 +406,6 @@ td { border-top-color: #d8cecc; }
   height: auto;
   margin-inline: auto;
 }
-.running-mascot { width: min(56vw, 230px); height: auto; animation: mascot-run .72s ease-in-out alternate infinite; }
-@keyframes mascot-run { from { transform: translate(-14px, 2px); } to { transform: translate(14px, -8px); } }
-.splash .brand-mark { width: 120px; height: auto; }
 .entry-card { background: #fff0e6; }
 .entry-card h2 { font-size: clamp(37px, 7vw, 58px); line-height: 1; }
 .entry-card p { margin: 7px 0 19px; font-size: clamp(15px, 3vw, 19px); }
@@ -448,7 +444,7 @@ select:focus-visible { outline: 3px solid #e80469; outline-offset: 2px; }
   .transaction-heading { flex-direction: column; align-items: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .running-mascot, .loading-track i { animation: none; }
+  .loading-track i { animation: none; }
 }
 
 @media (min-width: 900px) {
@@ -505,14 +501,13 @@ select:focus-visible { outline: 3px solid #e80469; outline-offset: 2px; }
   align-items: center;
   gap: clamp(7px, 1.5vw, 23px);
 }
-#style-version, #portal-language { width: auto; max-width: 100%; padding: 5px 8px; min-height: 38px; font-size: 13px; }
-#portal-language { min-height: 44px; }
+#portal-language { width: auto; max-width: 100%; padding: 5px 8px; min-height: 44px; font-size: 13px; }
 html[lang="ta"] .entry-art-campus .campus-hero-title { max-width: 21ch; letter-spacing: normal; line-height: 1.17; }
 @media (max-width: 640px) {
   .entry-brand { padding-block: 13px; }
   .entry-brand .official-wordmark { width: clamp(120px, 41vw, 230px); flex: none; }
   .entry-header-tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; min-width: 0; max-width: 53%; }
-  .entry-header-tools :is(#style-version, #portal-language) { width: 100%; font-weight: 700; }
+  .entry-header-tools #portal-language { width: 100%; font-weight: 700; }
   .entry-content { padding-top: 20px; }
 }
 
