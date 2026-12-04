@@ -4,7 +4,7 @@ import jsQR from 'jsqr'
 import { createIcons,
   QrCode, UsersRound, ReceiptText, Store, ScanLine, ArrowUpRight, Wallet, LayoutDashboard, History,
   Sparkles, Plus, ShoppingBag, ArrowRight, Check, ChevronRight, UserRound, X, Download, Upload, Printer, LogOut, MessageSquare, Bell, Send, ClipboardCheck, Settings,
-  Utensils, CupSoda, Cookie, Menu,
+  Utensils, CupSoda, Cookie, Globe,
 } from 'lucide'
 import '@fontsource-variable/dm-sans/wght.css'
 import '@fontsource-variable/manrope/wght.css'
@@ -81,7 +81,7 @@ const primaryPages = { admin: 'dashboard', parent: 'wallet', merchant: 'checkout
 const icons = {
   QrCode, UsersRound, ReceiptText, Store, ScanLine, ArrowUpRight, Wallet, LayoutDashboard, History,
   Sparkles, Plus, ShoppingBag, ArrowRight, Check, ChevronRight, UserRound, X, Download, Upload, Printer, LogOut, MessageSquare, Bell, Send, ClipboardCheck, Settings,
-  Utensils, CupSoda, Cookie, Menu,
+  Utensils, CupSoda, Cookie, Globe,
 }
 function paintIcons() {
   for (const placeholder of document.querySelectorAll('i[data-lucide]')) {
@@ -343,26 +343,26 @@ function languageSelect() {
 
 function campusEntryHero() {
   const heading = language === 'ta'
-    ? `<img class="campus-hero-lettering" src="${e(campusTamilHeading)}" width="1100" height="550" alt="நவீன பரிவர்த்தனை, திறன்மிகு மாணவர்கள்">`
-    : t('Smart Pockets, Smarter Students')
+    ? `<span class="campus-hero-lettering" role="img" aria-label="நவீன பரிவர்த்தனை, திறன்மிகு மாணவர்கள்" style="--campus-lettering: url('${e(campusTamilHeading)}')"></span>`
+    : `<span>${t('Smart Pockets,')}</span> <span>${t('Smarter Students')}</span>`
   const artwork = entryArtwork('campus-group', 'entry-campus-hero') ||
     `<img class="entry-campus-hero" src="${e(campusIllustration)}" width="1200" height="960" alt="">`
-  return `<div class="campus-hero-copy">
+  return `<div class="entry-logo">${campusBrand}</div><div class="campus-hero-copy">
     <h1 id="campus-hero-title" class="campus-hero-title">${heading}</h1>
-    <p>${t('Save smarter. Enjoy campus life more.')}</p>
+    <p>${t('Pay the Easy Way.')}</p>
   </div>${artwork}`
 }
 
 function entryScreen() {
   if (loading) return `<main class="splash"><div class="sticker-portrait"><img src="${e(stickerStudent)}" alt=""></div><h1>Jomkumpul School</h1><div class="loading-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p role="status">${t('Loading your workspace…')}</p></main>`
-  return `<div class="entry entry-sticker-landing"><header class="entry-brand brand">${campusBrand}
-    <button type="button" class="entry-menu-toggle" data-action="entry-menu" aria-label="${t('Language')}" aria-controls="entry-header-tools" aria-expanded="${entryMenuOpen}">${icon('menu')}</button>
-    <div class="entry-header-tools" id="entry-header-tools"><span class="entry-portal-label">${t('School portal')}</span>${languageSelect()}</div></header>
+  return `<div class="entry-sticker-landing"><header class="entry-language">
+    <button type="button" class="entry-menu-toggle" data-action="entry-menu" aria-controls="entry-language-picker" aria-expanded="${entryMenuOpen}">${icon('globe')}<span>${t('Language')}</span></button>
+    <div class="entry-language-picker" id="entry-language-picker" ${entryMenuOpen ? '' : 'hidden'}>${languageSelect()}</div></header>
     <main class="entry-content"><section class="entry-art entry-art-campus" aria-labelledby="campus-hero-title">
       ${campusEntryHero()}
     </section>
-    <section class="entry-card"><h2>${t('Sign in')}</h2><p>${t('Select a portal to register or log in.')}</p>
-    <form id="login-form"><label>${t('Login as')}<select name="role" required><option value="" disabled ${loginRole ? '' : 'selected'}>${t('Select a role')}</option>${Object.entries(roles).map(([id, label]) => `<option value="${id}" ${loginRole === id ? 'selected' : ''}>${t(label)}</option>`).join('')}</select></label>
+    <section class="entry-card"><h2>${t('LOGIN')}</h2>
+    <form id="login-form"><label><span class="login-role-label">${t('Login as')}</span><select name="role" required><option value="" disabled ${loginRole ? '' : 'selected'}>${t('Select a role')}</option>${Object.entries(roles).map(([id, label]) => `<option value="${id}" ${loginRole === id ? 'selected' : ''}>${t(label)}</option>`).join('')}</select></label>
     <label id="login-email-field" class="login-field-hidden">${t('Registered email')}<input id="login-email" name="email" type="email" maxlength="120" autocomplete="email" disabled></label>
     <p class="error" role="alert"></p>
     <button class="button primary full" type="submit"><span id="login-submit-label">${t('Continue')}</span> ${icon('arrow-right')}</button></form>
@@ -704,13 +704,15 @@ function finish(message) {
   render()
   notify(message)
 }
+function setEntryMenu(open) {
+  entryMenuOpen = open
+  app.querySelector('.entry-menu-toggle').setAttribute('aria-expanded', String(open))
+  app.querySelector('#entry-language-picker').hidden = !open
+}
 app.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || !entryMenuOpen || !event.target.closest('.entry-sticker-landing .entry-brand')) return
-  const toggle = app.querySelector('.entry-menu-toggle')
-  if (!toggle.getClientRects().length) return
-  entryMenuOpen = false
-  toggle.setAttribute('aria-expanded', 'false')
-  toggle.focus()
+  if (event.key !== 'Escape' || !entryMenuOpen || !event.target.closest('.entry-language')) return
+  setEntryMenu(false)
+  app.querySelector('.entry-menu-toggle').focus()
 })
 document.addEventListener('click', async event => {
   const button = event.target.closest('[data-action]')
@@ -720,8 +722,8 @@ document.addEventListener('click', async event => {
   try {
     switch (action) {
       case 'entry-menu':
-        entryMenuOpen = !entryMenuOpen
-        button.setAttribute('aria-expanded', String(entryMenuOpen))
+        setEntryMenu(!entryMenuOpen)
+        if (entryMenuOpen) app.querySelector('#portal-language').focus()
         return
       case 'home': return navigate(portal, nav[portal][0][0])
       case 'logout':
@@ -990,6 +992,7 @@ document.addEventListener('change', async event => {
   }
   if (event.target.id === 'portal-language') {
     if (!setLanguage(event.target.value)) return
+    entryMenuOpen = false
     portalClockFormat = clockFormat()
     stopCamera()
     const drafts = ['#login-email', '#scan-form [name="code"]']
@@ -1000,7 +1003,7 @@ document.addEventListener('change', async event => {
       const field = app.querySelector(selector)
       if (field && value !== undefined) field.value = value
     }
-    app.querySelector('#portal-language').focus({ preventScroll: true })
+    app.querySelector(portal ? '#portal-language' : '.entry-menu-toggle').focus({ preventScroll: true })
     return
   }
   if (event.target.id === 'transaction-filter') {

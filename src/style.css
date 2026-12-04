@@ -350,21 +350,6 @@ td { border-top-color: #d8cecc; }
 .loading-track i:nth-child(5) { background: #e80469; animation-delay: .56s; }
 @keyframes fill-tile { from { opacity: .15; } to { opacity: 1; } }
 
-.entry {
-  min-height: 100dvh;
-  background: linear-gradient(#fff 65%, #fff6e9);
-}
-.entry::before { content: ''; display: block; height: 7px; background: var(--brand-gradient); }
-.entry-brand {
-  margin: 0;
-  padding: 14px clamp(16px, 5vw, 58px);
-  width: 100%;
-  min-height: 68px;
-  background: #fff;
-  border-bottom: 2px solid var(--ink);
-}
-.entry-portal-label { display: none; }
-.entry-brand .official-wordmark { width: clamp(132px, 37vw, 192px); }
 .campus-brand-lockup { display: grid; justify-items: end; gap: 2px; flex: none; }
 .campus-brand-name {
   color: var(--ink);
@@ -374,45 +359,6 @@ td { border-top-color: #d8cecc; }
   text-transform: uppercase;
 }
 .sidebar .campus-brand-name { font-size: 10px; }
-.entry-content {
-  display: grid;
-  width: min(100%, 760px);
-  gap: clamp(18px, 3vw, 24px);
-  padding: 18px clamp(14px, 3vw, 24px) 32px;
-}
-.entry-art, .entry-card {
-  margin: 0;
-  border: 2px solid var(--ink);
-  box-shadow: 5px 6px 0 var(--ink);
-  border-radius: 9px;
-  padding: clamp(17px, 4.5vw, 33px);
-}
-.entry-art { background: #fff7e8; }
-.entry-art h1 { margin: 0; text-align: center; }
-.entry-art-campus { display: grid; align-content: center; justify-items: center; gap: clamp(8px, 2vw, 16px); }
-.entry-art-campus .campus-hero-title {
-  max-width: 17ch;
-  color: var(--ink);
-  font-size: clamp(26px, 4.2vw, 57px);
-  font-weight: 900;
-  line-height: 1.05;
-  letter-spacing: -.035em;
-  text-wrap: balance;
-}
-.entry-art-campus h1:has(> img) { width: 100%; }
-.entry-campus-hero {
-  display: block;
-  width: min(100%, 570px);
-  height: auto;
-  margin-inline: auto;
-}
-.entry-card { background: #fff0e6; }
-.entry-card h2 { font-size: clamp(37px, 7vw, 58px); line-height: 1; }
-.entry-card p { margin: 7px 0 19px; font-size: clamp(15px, 3vw, 19px); }
-.entry-card form { gap: 15px; }
-.entry-card label { font-size: 14px; }
-.entry-card .button { min-height: 49px; font-size: 17px; }
-.entry-card small { display: block; margin-top: 16px; color: var(--muted); }
 
 select {
   font: inherit;
@@ -425,7 +371,6 @@ select {
   border-radius: 5px;
 }
 select:focus-visible { outline: 3px solid #e80469; outline-offset: 2px; }
-#login-form select { font-size: 16px; }
 .stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .stat:nth-child(even) { background: #fff0e6; }
 .stat p { margin-top: 9px; font-size: 12px; }
@@ -447,69 +392,7 @@ select:focus-visible { outline: 3px solid #e80469; outline-offset: 2px; }
   .loading-track i { animation: none; }
 }
 
-@media (min-width: 900px) {
-  .entry { background: #faf7f2; }
-  .entry::before { height: 10px; }
-  .entry-brand {
-    min-height: 92px;
-    justify-content: space-between;
-    padding: 9px clamp(28px, 3.5vw, 62px);
-  }
-  .entry-brand .official-wordmark { width: clamp(186px, 14vw, 240px); }
-  .entry-portal-label {
-    display: block;
-    font-size: clamp(13px, 1.1vw, 18px);
-    font-weight: 800;
-    letter-spacing: .16em;
-    text-transform: uppercase;
-  }
-  .entry-content {
-    width: min(100%, 1720px);
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-    align-items: stretch;
-    gap: clamp(18px, 1.55vw, 27px);
-    padding: clamp(25px, 2.8vw, 48px) clamp(26px, 3.8vw, 65px) 42px;
-  }
-  .entry-art, .entry-card {
-    border-width: 3px;
-    border-radius: 13px;
-    box-shadow: 8px 9px 0 var(--ink);
-    padding: clamp(20px, 2.65vw, 46px);
-  }
-  .entry-art { padding-block: clamp(20px, 1.8vw, 32px) clamp(11px, 1.2vw, 20px); }
-  .entry-card { display: flex; flex-direction: column; justify-content: center; }
-  .entry-card h2 { font-size: clamp(42px, 5vw, 80px); }
-  .entry-card p { margin: 12px 0 clamp(23px, 3vw, 47px); font-size: clamp(16px, 1.65vw, 27px); }
-  .entry-card form { gap: clamp(18px, 2.3vw, 36px); }
-  .entry-card label { gap: 11px; font-size: clamp(16px, 1.45vw, 24px); }
-  #login-form select, .entry-card .button {
-    min-height: clamp(54px, 4.8vw, 79px);
-    border-width: 3px;
-    border-radius: 9px;
-    font-size: clamp(17px, 1.8vw, 30px);
-    font-weight: 800;
-  }
-  #login-form select { padding-inline: 16px; }
-  .entry-card .button { box-shadow: 5px 5px 0 var(--ink); }
-  .entry-card .button svg { width: 1em; height: 1em; }
-  .entry-card small { margin-top: clamp(18px, 2.2vw, 35px); font-size: clamp(14px, 1.3vw, 22px); }
-}
-
-.entry-brand { justify-content: space-between; }
-.entry-header-tools {
-  display: flex;
-  align-items: center;
-  gap: clamp(7px, 1.5vw, 23px);
-}
 #portal-language { width: auto; max-width: 100%; padding: 5px 8px; min-height: 44px; font-size: 13px; }
-html[lang="ta"] .entry-art-campus .campus-hero-title { max-width: 21ch; letter-spacing: normal; line-height: 1.17; }
-@media (max-width: 640px) {
-  .entry-brand { padding-block: 13px; }
-  .entry-brand .official-wordmark { width: clamp(120px, 41vw, 230px); flex: none; }
-  .entry-header-tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; min-width: 0; max-width: 53%; }
-  .entry-header-tools #portal-language { width: 100%; font-weight: 700; }
-  .entry-content { padding-top: 20px; }
-}
 
 .school-picker { display: grid; gap: 5px; min-width: 0; }
 .school-results {
