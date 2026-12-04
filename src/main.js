@@ -9,6 +9,8 @@ import { createIcons,
 import '@fontsource-variable/dm-sans/wght.css'
 import '@fontsource-variable/manrope/wght.css'
 import '@fontsource-variable/noto-sans-tamil/wght.css'
+import '@fontsource-variable/nunito-sans/wght.css'
+import '@fontsource-variable/rubik/wght.css'
 import { data, update, log, money, points, dateLabel, round, cardCode, findStudentByCode, refreshWorkspace, workspaceStorageKey, currentParentAccountId, escapeHtml as e } from './store.js'
 import { roles, messagePrefix, messagePeers, getMessages, sendMessage, markMessagesRead, renderThread } from './messages.js'
 import { replaceQr, replacementSection, replacementForm } from './qr-replacements.js'
@@ -28,15 +30,19 @@ import { groupSalesByDay, orderItemName, saleReceipt } from './sales-reports.js'
 import { schoolField, setupSchoolPicker } from './school-picker.js'
 import { supportChatMarkup, setupSupportChat } from './support-chat.js'
 import { isHelpRole } from './support-guide.js'
+import storybookIcons from './storybook-icons.json'
+import storybookWallet from './brand/storybook-wallet.svg'
+import stickerStudent from './brand/sticker-student.jpg'
 import './style.css'
 import liquidGlassStyles from './liquid-glass.css?inline'
-import neumorphismStyles from './neumorphism.css?inline'
+import storybookStyles from './cream-storybook.css?inline'
+import stickerStyles from './cream-sticker.css?inline'
 
 const styleKey = 'jomkumpul-school-style'
-const styles = { neumorphism: 'Neumorphism', glass: 'Liquid Glass', brutalism: 'Neobrutalism' }
-const themeCss = { neumorphism: neumorphismStyles, glass: liquidGlassStyles, brutalism: '' }
+const styles = { sticker: 'Cream Sticker', glass: 'Liquid Glass', storybook: 'Cream Storybook' }
+const themeCss = { sticker: `${storybookStyles}\n${stickerStyles}`, glass: liquidGlassStyles, storybook: storybookStyles }
 const savedStyle = localStorage.getItem(styleKey)
-let selectedStyle = Object.hasOwn(styles, savedStyle) ? savedStyle : 'neumorphism'
+let selectedStyle = savedStyle === 'brutalism' ? 'storybook' : Object.hasOwn(styles, savedStyle) ? savedStyle : 'sticker'
 const themeSheet = document.createElement('style')
 themeSheet.textContent = themeCss[selectedStyle]
 document.head.append(themeSheet)
@@ -80,12 +86,22 @@ const nav = {
   merchant: [['checkout', 'scan-line', 'Checkout'], ['settings', 'settings', 'Settings'], ['records', 'receipt-text', 'Sales records'], ['settlements', 'clipboard-check', 'Settlements']],
 }
 const messagesNav = ['messages', 'message-square', 'Messages']
+const stickerPrimaryPages = { admin: 'dashboard', parent: 'wallet', merchant: 'checkout' }
 const icons = {
   QrCode, UsersRound, ReceiptText, Store, ScanLine, ArrowUpRight, Wallet, LayoutDashboard, History,
   Sparkles, Plus, ShoppingBag, ArrowRight, Check, ChevronRight, UserRound, X, Download, Upload, Printer, LogOut, MessageSquare, Bell, Send, ClipboardCheck, Settings,
   Utensils, CupSoda, Cookie,
 }
-const paintIcons = () => createIcons({ icons })
+function paintIcons() {
+  if (selectedStyle !== 'glass') {
+    for (const placeholder of document.querySelectorAll('i[data-lucide]')) {
+      const name = placeholder.dataset.lucide
+      if (!Object.hasOwn(storybookIcons, name)) continue
+      placeholder.outerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" class="storybook-icon" aria-hidden="true">${storybookIcons[name]}</svg>`
+    }
+  }
+  createIcons({ icons })
+}
 function refreshDailySpending(now = new Date()) {
   for (const label of app.querySelectorAll('[data-daily-child]')) {
     const child = data.children.find(item => item.id === label.dataset.dailyChild)
@@ -332,15 +348,22 @@ function languageSelect() {
 }
 
 function entryScreen() {
-  if (loading) return `<main class="splash">${entryArtwork('running-mascot', 'running-mascot') || brandLogo}<h1>Jomkumpul School</h1><div class="loading-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p role="status">${t('Loading your workspace…')}</p></main>`
+  const storybook = selectedStyle === 'storybook'
+  const sticker = selectedStyle === 'sticker'
+  const illustration = `<img class="storybook-illustration" src="${e(storybookWallet)}" width="560" height="560" alt="">`
+  const portrait = `<div class="sticker-portrait"><img src="${e(stickerStudent)}" alt=""></div>`
+  const themeArt = storybook ? `<div class="storybook-hero">${illustration}</div>` : sticker ? portrait : ''
+  if (loading) return `<main class="splash">${themeArt || entryArtwork('running-mascot', 'running-mascot') || brandLogo}<h1>Jomkumpul School</h1><div class="loading-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p role="status">${t('Loading your workspace…')}</p></main>`
   return `<div class="entry"><header class="entry-brand brand">${wordmark}<div class="entry-header-tools"><span class="entry-portal-label">${t('School portal')}</span>
     <select id="style-version" aria-label="${t('Style')}">${Object.entries(styles).map(([id, label]) => `<option value="${id}" ${selectedStyle === id ? 'selected' : ''}>${t(label)}</option>`).join('')}</select>${languageSelect()}</div></header>
-    <main class="entry-content"><section class="entry-art">
+    <main class="entry-content">${themeArt ? `<section class="entry-art entry-storybook${sticker ? ' entry-sticker' : ''}">
+      ${themeArt}<h1>${t('From Wallet to Canteen')}</h1>
+    </section>` : `<section class="entry-art">
       <div class="eyebrow">JOMKUMPUL SCHOOL</div>
       <h1>${(language === 'en' && entryArtwork('wallet-to-canteen', 'entry-lettering', t('From Wallet to Canteen'))) ||
         `<span class="entry-headline">${t('From Wallet to Canteen')}</span>`}</h1>
       ${entryArtwork('schoolboy-mascots', 'entry-mascots', t('Four schoolboy mascots sharing a QR card'))}
-    </section>
+    </section>`}
     <section class="entry-card"><h2>${t('Sign in')}</h2><p>${t('Select a portal to register or log in.')}</p>
     <form id="login-form"><label>${t('Login as')}<select name="role" required><option value="" disabled ${loginRole ? '' : 'selected'}>${t('Select a role')}</option>${Object.entries(roles).map(([id, label]) => `<option value="${id}" ${loginRole === id ? 'selected' : ''}>${t(label)}</option>`).join('')}</select></label>
     <label id="login-email-field" class="login-field-hidden">${t('Registered email')}<input id="login-email" name="email" type="email" maxlength="120" autocomplete="email" disabled></label>
@@ -488,8 +511,13 @@ function render() {
   }
   const role = t(roles[portal])
   const pagesForRole = [...nav[portal], messagesNav]
+  const primaryPage = selectedStyle === 'sticker' ? stickerPrimaryPages[portal] : ''
+  if (primaryPage) {
+    const [primary] = pagesForRole.splice(pagesForRole.findIndex(([id]) => id === primaryPage), 1)
+    pagesForRole.splice(Math.floor(pagesForRole.length / 2), 0, primary)
+  }
   app.innerHTML = `<aside class="sidebar"><a class="brand" href="#" data-action="home">${wordmark}</a>
-    <div class="nav-group"><div class="nav-label">${t('{0} PORTAL', [role.toUpperCase()])}</div><nav aria-label="${t('{0} navigation', [role])}">${pagesForRole.map(([id, glyph, label]) => `<button class="nav-button ${page === id ? 'active' : ''}" data-action="nav" data-id="${id}" ${page === id ? 'aria-current="page"' : ''} ${id === 'messages' ? 'aria-describedby="message-unread-label"' : ''}>
+    <div class="nav-group"><div class="nav-label">${t('{0} PORTAL', [role.toUpperCase()])}</div><nav aria-label="${t('{0} navigation', [role])}">${pagesForRole.map(([id, glyph, label]) => `<button class="nav-button ${page === id ? 'active' : ''}${id === primaryPage ? ' sticker-primary-tab' : ''}" data-action="nav" data-id="${id}" ${page === id ? 'aria-current="page"' : ''} ${id === 'messages' ? 'aria-describedby="message-unread-label"' : ''}>
       ${icon(glyph)}<span>${t(label)}</span>${id === 'messages' ? '<span class="message-badge" data-message-unread aria-hidden="true" hidden></span>' : ''}
     </button>`).join('')}</nav><span id="message-unread-label" class="visually-hidden"></span></div>
     <div class="sidebar-bottom"><div class="side-profile"><span class="profile-icon">${icon('user-round')}</span><div><strong>${e(portal === 'parent' ? data.parent.name : portal === 'merchant' ? merchantAccount?.company ?? role : role)}</strong><small>${t('Demo account')}</small></div></div></div>
@@ -970,10 +998,14 @@ document.addEventListener('change', async event => {
   }
   if (event.target.id === 'style-version') {
     const style = event.target.value
-    if (!Object.hasOwn(styles, style)) return
+    if (!Object.hasOwn(styles, style) || selectedStyle === style) return
+    const email = app.querySelector('#login-email').value
     selectedStyle = style
     themeSheet.textContent = themeCss[style]
     localStorage.setItem(styleKey, style)
+    render()
+    app.querySelector('#login-email').value = email
+    app.querySelector('#style-version').focus({ preventScroll: true })
     return
   }
   if (event.target.id === 'transaction-filter') {

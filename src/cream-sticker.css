@@ -1,0 +1,156 @@
+:root {
+  --surface: #fffcf5;
+  --surface-muted: #fceff6;
+  --ink: #3d3438;
+  --muted: #6b6167;
+  --line: #e8dfd5;
+  --primary: #f15bb5;
+  --primary-ink: #a4226b;
+  --primary-tint: #fceff6;
+  --primary-hover: #f57cc6;
+  --secondary: #00bbf9;
+  --secondary-ink: #006a90;
+  --accent: #fee440;
+  --accent-tint: #fee44025;
+  --tint: #00bbf91a;
+  --shadow: 4px 4px 0 var(--line);
+  --sticker-heading: 'Rubik Variable', 'Noto Sans Tamil Variable', system-ui, sans-serif;
+  background:
+    radial-gradient(ellipse 31rem 24rem at 91% 2%, #f15bb51f, transparent),
+    radial-gradient(ellipse 30rem 26rem at 0% 54%, #00bbf914, transparent),
+    radial-gradient(ellipse 29rem 24rem at 87% 100%, #fee44024, transparent),
+    var(--surface);
+  background-attachment: fixed;
+  font-weight: 600;
+}
+
+h1, h2, h3, h4, .brand, .balance, .stat > strong { font-family: var(--sticker-heading); }
+h1, .entry-card h2 { font-weight: 800; }
+h2, h3, h4 { font-weight: 700; }
+.guide h2, .message-contacts h2 { font-size: 20px; }
+.balance, .stat > strong { font-weight: 900; }
+.eyebrow, .balance-caption, .nav-label, .entry-portal-label { letter-spacing: .08em; font-weight: 800; }
+section { margin-top: 24px; }
+.topbar { min-height: 56px; }
+
+.guide, .panel, .child-card, .empty, .table-wrap, .wallet-card, .entry-card, dialog {
+  border-width: 2px;
+  border-radius: 40px;
+  box-shadow: none;
+}
+.wallet-card, .entry-card { box-shadow: var(--shadow); }
+.wallet-decoration { color: var(--secondary); opacity: .21; }
+.balance { font-size: clamp(48px, 7vw, 88px); color: var(--primary-ink); }
+.stat > strong { font-size: 26px; line-height: 1.15; letter-spacing: -.02em; }
+.stat:nth-child(odd) { background: var(--primary-tint); border-color: #f15bb54d; }
+.stat:nth-child(even) { background: var(--tint); border-color: #00bbf940; }
+
+.activity-item {
+  border-width: 2px;
+  border-radius: 20px;
+  box-shadow: 2px 2px 0 rgb(0 0 0 / .05);
+}
+.activity-icon, .guide-icon, .profile-icon, .wallet-icon {
+  border-radius: 12px;
+}
+.guide-icon, .activity-icon.topup { color: var(--primary-ink); background: var(--primary-tint); }
+.avatar { border: 3px solid var(--primary); border-radius: 50%; background: var(--paper); }
+img.avatar { padding: 2px; box-shadow: 0 4px 12px rgb(0 0 0 / .08); }
+.child-card:nth-child(even) .avatar { border-color: var(--secondary); }
+
+.nav-button { border-radius: 20px; }
+.nav-button:hover, .nav-button.active, .message-peer[aria-pressed="true"] {
+  background: var(--primary-tint);
+  color: var(--primary-ink);
+}
+.message-badge { background: var(--accent); color: var(--ink); }
+.message-thread { border-radius: 20px; }
+.mail-item.mail-notification { border-inline-start-color: var(--primary); }
+.replacement-status:not(.approved):not(.replaced), .settlement-status:not(.approved) { border-radius: 12px; }
+
+.button, .entry-card .button {
+  min-height: 48px;
+  border-width: 2px;
+  border-radius: 20px;
+  font-weight: 700;
+}
+.button.primary, #low-wallet-alert .button {
+  min-height: 56px;
+  border: 0;
+  padding-inline: 20px;
+  color: #281c25;
+  box-shadow: 0 8px 20px -5px #f15bb540;
+}
+.button.text { min-height: 40px; color: var(--primary-ink); }
+.button.soft { background: var(--primary-tint); color: var(--primary-ink); }
+.icon-button { border-width: 2px; border-radius: 20px; color: var(--primary-ink); }
+:is(button, select, input, a, textarea, summary):focus-visible { outline-color: var(--primary-ink); }
+.pos-keys .button, .qr-actions .button, .portal-tools .button { min-height: 44px; }
+.pos-category .button { border-radius: 0; }
+
+input, select, #login-form select, .file-display {
+  border-width: 2px;
+  border-radius: 24px;
+}
+:is(input[type="text"], input[type="email"], input[type="tel"], input[type="number"], input[type="search"], #login-form select) {
+  min-height: 48px;
+  border-color: #f15bb599;
+  border-top-right-radius: 30px;
+  box-shadow: 3px 3px 0 #f15bb51a;
+}
+:is(#message-form, #support-form, #replace-qr-form, #review-settlement-form) textarea {
+  border: 2px solid var(--line);
+  font-weight: 600;
+}
+#login-form select, .entry-card .button { min-height: 56px; }
+.file-picker:focus-within .file-display { outline-color: var(--primary-ink); }
+#confirm-qr-replacement { background-color: var(--surface-muted); }
+#confirm-qr-replacement:checked, #canteen-menu-toggle:checked { background-color: var(--primary-ink); }
+
+#low-wallet-alert { border-color: #f15bb566; border-inline-start: 4px solid var(--primary); box-shadow: none; }
+#low-wallet-alert .activity-icon { background: var(--primary-tint); color: var(--primary-ink); }
+#low-wallet-alert .button { min-height: 44px; }
+
+.entry-sticker { gap: 20px; }
+.sticker-portrait {
+  width: min(93%, 354px);
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: 4px solid var(--paper);
+  border-radius: 40px;
+  background: var(--secondary);
+  box-shadow: var(--shadow);
+  transform: rotate(-1.5deg);
+}
+.sticker-portrait:hover { transform: none; }
+.sticker-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.splash .sticker-portrait { width: min(48vw, 190px); aspect-ratio: 1; border-radius: 50%; border-color: var(--primary); }
+
+@media (max-width: 760px) {
+  #app { padding-bottom: calc(109px + env(safe-area-inset-bottom)); }
+  .sidebar nav {
+    inset: auto 0 0;
+    align-items: center;
+    min-height: 88px;
+    border-radius: 40px 40px 0 0;
+    padding: 9px 8px calc(12px + env(safe-area-inset-bottom));
+    box-shadow: 0 -10px 40px -10px rgb(0 0 0 / .1);
+  }
+  .sidebar nav .nav-button { min-height: 55px; font-size: 10px; line-height: 1.15; }
+  .sidebar nav .sticker-primary-tab { position: relative; flex: 1.24; background: transparent; color: var(--ink); }
+  .sidebar nav .sticker-primary-tab .storybook-icon {
+    width: 60px;
+    height: 60px;
+    max-width: calc(100% + 4px);
+    padding: 12px;
+    margin-top: -28px;
+    border: 4px solid var(--paper);
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 8px 24px #3d343829;
+  }
+  .sidebar nav .sticker-primary-tab.active .storybook-icon { outline: 2px solid var(--primary-ink); }
+  tbody tr { border: 2px solid var(--line); border-radius: 40px; box-shadow: none; }
+  td:first-child { border-radius: 40px 40px 0 0; }
+  dialog { border-radius: 40px 40px 0 0; }
+}
