@@ -494,16 +494,25 @@ html[lang="ta"] .entry-card h2 { font-size: clamp(32px, 3.95vw, 86px); }
 }
 
 @media (width > 800px) {
+  .entry-sticker-landing {
+    --entry-zoom: 1.1;
+    zoom: var(--entry-zoom);
+    min-height: calc(100dvh / var(--entry-zoom));
+  }
+  .entry-language {
+    inset-block-start: calc(clamp(12px, 2.4vw, 46px) / var(--entry-zoom));
+    inset-inline-start: calc(clamp(12px, 2.2vw, 42px) / var(--entry-zoom));
+  }
   .entry-content {
     grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
     align-items: center;
     gap: clamp(26px, 3.5vw, 82px);
     width: min(100%, 2560px);
-    min-height: 100dvh;
+    min-height: calc(100dvh / var(--entry-zoom));
     padding: clamp(28px, 3.3svh, 59px) clamp(26px, 4.35vw, 112px) clamp(12px, 1.2svh, 22px);
   }
   .entry-art-campus { gap: clamp(6px, .8svh, 12px); }
-  .entry-logo { width: min(96%, 79svh, 1080px); }
+  .entry-logo { width: min(100%, 79svh, 1080px); }
   .campus-hero-copy { width: 100%; margin: 0; }
   .campus-hero-title { font-size: clamp(24px, min(3vw, 4.35svh), 66px); line-height: 1.18; }
   .campus-hero-lettering {
