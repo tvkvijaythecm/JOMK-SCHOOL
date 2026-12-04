@@ -100,8 +100,6 @@ h3 { font-size: 16px; }
   flex: none;
   width: clamp(115px, 24%, 244px);
   height: auto;
-  border-radius: 16px;
-  mix-blend-mode: multiply;
 }
 .top-grid, .child-grid, .merchant-grid, .menu-list, .replacement-list, .settlement-list { gap: 16px; }
 
@@ -396,7 +394,6 @@ dialog::backdrop { background: #101d4566; }
   height: 100%;
   min-height: 0;
   object-fit: contain;
-  mix-blend-mode: multiply;
 }
 .entry-card { width: min(86%, 460px); margin: 0; text-align: center; }
 .entry-card h2 { margin: 0 0 clamp(8px, 1.6dvh, 20px); font-size: clamp(21px, 3.8dvh, 34px); }

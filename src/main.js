@@ -69,7 +69,7 @@ const icon = name => `<i data-lucide="${name}" aria-hidden="true"></i>`
 const btn = (label, action, glyph, style = 'primary', id = '') => `<button type="button" class="button ${style}" data-action="${action}" ${id ? `data-id="${e(id)}"` : ''}>${glyph ? icon(glyph) : ''}${label}</button>`
 const photo = (child, cls = 'avatar') => child.photo ? `<img class="${cls}" src="${e(child.photo)}" alt="">` : `<span class="${cls} initials">${e(child.name.slice(0, 1))}</span>`
 const campusBrand = `<img class="official-wordmark" src="${e(campusLogo)}" width="655" height="225" alt="Jomkumpul Campus">`
-const campusArtwork = className => `<img class="${className}" src="${e(campusIllustration)}" width="941" height="548" alt="">`
+const campusArtwork = className => `<img class="${className}" src="${e(campusIllustration)}" width="1643" height="957" alt="">`
 const nav = {
   admin: [['dashboard', 'layout-dashboard', 'Dashboard'], ['accounts', 'users-round', 'Accounts'], ['transactions', 'wallet', 'Transactions'], ['records', 'receipt-text', 'Sales records'], ['settlements', 'clipboard-check', 'Settlements']],
   parent: [['overview', 'layout-dashboard', 'Overview'], ['wallet', 'wallet', 'My wallet'], ['children', 'users-round', 'My children'], ['activity', 'history', 'Activity']],

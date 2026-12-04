@@ -1,6 +1,6 @@
 # Jomkumpul artwork
 
-The responsive Campus design uses the original artwork embedded in the supplied HTML.
+The responsive Campus design uses the Campus wordmark from the supplied HTML and a lossless WebP copy of `Three Students and a Wallet Mascot.png`.
 
 | Artwork | Filename |
 | --- | --- |
