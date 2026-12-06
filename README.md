@@ -18,7 +18,7 @@ Open the URL printed by Vite. Run `npm run build` to create the static productio
 1. On the sign-in screen, choose **Parents**. Register a parent on the first visit, then log in with the registered email.
 2. Select **Buy points**, enter 10 points, generate the RM10 QR, and select **Simulate payment**. The parent wallet receives 10 points.
 3. Select **Add child**, enter the student’s school details, and upload a sample photo. Use **Print** or **Download** (PNG or PDF) below the QR, then allocate points to that card.
-4. Select **Switch account**, then choose **Merchant** in the same browser. Register the company and upload a sample SSM document if prompted. Log in with the registered email. In Checkout, select **Scan** to use the camera or **Upload** to choose the downloaded QR image. To enter the card code manually, type it and select **QR Code**.
+4. Open **Menu → Switch account**, then choose **Merchant** in the same browser. Register the company and upload a sample SSM document if prompted. Log in with the registered email. In Checkout, select **Scan** to use the camera or **Upload** to choose the downloaded QR image. To enter the card code manually, type it and select **QR Code**.
 5. Choose **Food**, **Drinks**, or **Snacks**, enter the price on the keypad, and press **Enter** to add it to the order. Review the total and complete the purchase. **Sales records** shows the items and prices, student, class, school, parent name, and phone number. Return to the parent portal to see the updated child balance and activity.
 
 Choose **Jomkumpul** on the login screen to review the demo account, student cards, pending payments, transaction history, and sales. Jomkumpul uses the demo role selector.
@@ -77,4 +77,6 @@ The picker uses [OpenStreetMap](https://www.openstreetmap.org/copyright) via Ove
 
 ## Official branding
 
-The responsive Campus design uses the supplied wordmark for sign-in and all three portal headers. The sign-in page and portal home pages share the Campus illustration. See [the artwork files](src/brand/README.md).
+The responsive Campus interface uses Bootstrap 5 with vanilla JavaScript. The sign-in page and portal home pages share the supplied Campus wordmark and illustration. See [the artwork files](src/brand/README.md).
+
+Open **Menu** to reach every page for the current portal, change the language or appearance, or choose a highlight color. **Add to Home Screen** offers installation on supported browsers. After an online load, the production build caches the app interface for offline access. Features that look up information online still require a connection.

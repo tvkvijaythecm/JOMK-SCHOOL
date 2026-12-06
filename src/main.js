@@ -1,13 +1,14 @@
 import { language, languages, locale, setLanguage, t } from './i18n.js'
+import { theme, themes, highlight, highlights, setTheme, toggleTheme, setHighlight } from './appearance.js'
 import QRCode from 'qrcode'
 import jsQR from 'jsqr'
 import { createIcons,
   QrCode, UsersRound, ReceiptText, Store, ScanLine, ArrowUpRight, Wallet, LayoutDashboard, History,
-  Sparkles, Plus, ShoppingBag, ArrowRight, Check, ChevronRight, UserRound, X, Download, Upload, Printer, LogOut, MessageSquare, Bell, Send, ClipboardCheck, Settings,
-  Utensils, CupSoda, Cookie, Globe,
+  Sparkles, Plus, ShoppingBag, ArrowRight, Check, ChevronRight, UserRound, X, Download, Upload, Printer, LogIn, LogOut, MessageSquare, Bell, Send, ClipboardCheck, Settings,
+  Utensils, CupSoda, Cookie, Globe, Menu, Moon, Lightbulb, Share2, ArrowUp, Palette, Smartphone, Copy,
 } from 'lucide'
-import '@fontsource-variable/dm-sans/wght.css'
-import '@fontsource-variable/montserrat/wght.css'
+import '@fontsource-variable/roboto/wght.css'
+import '@fontsource-variable/inter/wght.css'
 import '@fontsource-variable/noto-sans-tamil/wght.css'
 import { data, update, log, money, points, dateLabel, round, cardCode, findStudentByCode, refreshWorkspace, workspaceStorageKey, currentParentAccountId, escapeHtml as e } from './store.js'
 import { roles, messagePrefix, messagePeers, getMessages, sendMessage, markMessagesRead, renderThread } from './messages.js'
@@ -32,8 +33,12 @@ import solarIcons from './solar-icons.json'
 import campusLogo from './brand/campus-responsive-logo.webp'
 import campusIllustration from './brand/campus-responsive-hero.webp'
 import officialIcon from './brand/jomkumpul-icon.png'
-import './style.css'
+import canteenArtwork from './brand/running-mascot.png'
+import studentArtwork from './brand/schoolboy-mascots.png'
+import 'bootstrap/dist/css/bootstrap.min.css'
 import './campus.css'
+import './style.css'
+import './shell.css'
 
 const clockFormat = () => new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : locale(), {
   timeZone: 'Asia/Kuala_Lumpur', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
@@ -65,8 +70,13 @@ let stream
 let frame
 let toastTimer
 let lastSpendingDay
+let installPrompt
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault()
+  installPrompt = event
+})
 const icon = name => `<i data-lucide="${name}" aria-hidden="true"></i>`
-const btn = (label, action, glyph, style = 'primary', id = '') => `<button type="button" class="button ${style}" data-action="${action}" ${id ? `data-id="${e(id)}"` : ''}>${glyph ? icon(glyph) : ''}${label}</button>`
+const btn = (label, action, glyph, style = 'primary', id = '') => `<button type="button" class="btn button ${style}" data-action="${action}" ${id ? `data-id="${e(id)}"` : ''}>${glyph ? icon(glyph) : ''}${label}</button>`
 const photo = (child, cls = 'avatar') => child.photo ? `<img class="${cls}" src="${e(child.photo)}" alt="">` : `<span class="${cls} initials">${e(child.name.slice(0, 1))}</span>`
 const campusBrand = `<img class="official-wordmark" src="${e(campusLogo)}" width="655" height="225" alt="Jomkumpul Campus">`
 const campusArtwork = className => `<img class="${className}" src="${e(campusIllustration)}" width="1643" height="957" alt="">`
@@ -76,11 +86,30 @@ const nav = {
   merchant: [['checkout', 'scan-line', 'Checkout'], ['settings', 'settings', 'Settings'], ['records', 'receipt-text', 'Sales records'], ['settlements', 'clipboard-check', 'Settlements']],
 }
 const messagesNav = ['messages', 'message-square', 'Messages']
-const primaryPages = { admin: 'dashboard', parent: 'wallet', merchant: 'checkout' }
+const roleIcons = { admin: 'layout-dashboard', parent: 'users-round', merchant: 'store' }
+const railArtwork = [campusIllustration, canteenArtwork, studentArtwork]
+const featuredPages = {
+  admin: ['records', 'Choose a date or open an order to view its receipt.'],
+  parent: ['activity', 'Track top-ups, allocations, and canteen purchases.'],
+  merchant: ['settlements', 'Submit completed daily sales points to Jomkumpul and track each decision.'],
+}
 const icons = {
   QrCode, UsersRound, ReceiptText, Store, ScanLine, ArrowUpRight, Wallet, LayoutDashboard, History,
-  Sparkles, Plus, ShoppingBag, ArrowRight, Check, ChevronRight, UserRound, X, Download, Upload, Printer, LogOut, MessageSquare, Bell, Send, ClipboardCheck, Settings,
-  Utensils, CupSoda, Cookie, Globe,
+  Sparkles, Plus, ShoppingBag, ArrowRight, Check, ChevronRight, UserRound, X, Download, Upload, Printer, LogIn, LogOut, MessageSquare, Bell, Send, ClipboardCheck, Settings,
+  Utensils, CupSoda, Cookie, Globe, Menu, Moon, Lightbulb, Share2, ArrowUp, Palette, Smartphone, Copy,
+}
+const headerObserver = new IntersectionObserver(([entry]) => {
+  if (!entry.target.isConnected) return
+  const header = app.querySelector('.compact-header')
+  if (!header) return
+  const show = !entry.isIntersecting && entry.boundingClientRect.bottom <= 0
+  header.toggleAttribute('inert', !show)
+  header.classList.toggle('is-visible', show)
+})
+
+function observeHeader() {
+  const header = app.querySelector('.page-chrome')
+  if (header) headerObserver.observe(header)
 }
 function paintIcons() {
   for (const placeholder of document.querySelectorAll('i[data-lucide]')) {
@@ -146,9 +175,15 @@ function navigate(nextPortal, nextPage) {
 }
 function heading(kicker, title, subtitle, button = '') {
   const home = page === nav[portal][0][0]
-  return `<header class="page-heading${home ? ' home-heading' : ''}">
+  if (home) {
+    return `<header class="page-heading"><div class="page-heading-copy"><p class="eyebrow">${kicker}</p><h1>${title}</h1></div></header>
+      ${featureRail([...nav[portal].slice(1, 3), messagesNav], 'nav')}
+      <div class="panel welcome-panel"><div><p class="eyebrow">${t('Campus workspace')}</p><p class="welcome-summary">${subtitle}</p></div>
+        <span class="welcome-icon">${icon('sparkles')}</span></div>`
+  }
+  return `<header class="page-heading">
     <div class="page-heading-copy"><div class="eyebrow">${kicker}</div><h1>${title}</h1><p>${subtitle}</p></div>
-    ${button}${home ? campusArtwork('home-heading-art') : ''}
+    ${button}
   </header>`
 }
 function lowWalletAlert() {
@@ -166,7 +201,7 @@ function refreshLowWalletAlert() {
   if (!alert.hidden) alert.querySelector('[data-wallet-balance]').textContent = points(data.wallet)
 }
 function walletCard() {
-  return `<article class="wallet-card"><div class="wallet-decoration" aria-hidden="true">${icon('wallet')}</div><div class="wallet-content">
+  return `<article class="card wallet-card"><div class="wallet-decoration" aria-hidden="true">${icon('wallet')}</div><div class="wallet-content">
     <div class="wallet-label"><span class="wallet-icon">${icon('wallet')}</span> ${t('Jomkumpul wallet')}</div>
     <div class="balance-caption">${t('AVAILABLE BALANCE')}</div><div class="balance">${points(data.wallet)} <span>${t('pts')}</span></div>
     <div class="wallet-bottom">${btn(t('Buy points'), 'buy', 'plus', 'white')}<span>${t('1 point = RM1')}</span></div>
@@ -196,10 +231,10 @@ function activity(limit = Infinity, entries = data.activity) {
 }
 function overview() {
   return heading(t('PARENT DASHBOARD'), t('Hello, {0}!', [e(data.parent.name)]), t('Manage school spending and keep your children ready for the canteen.')) +
-    `<div class="top-grid">${walletCard()}<article class="guide">
+    `<div class="row g-3 top-grid"><div class="col-12 col-xl-7">${walletCard()}</div><div class="col-12 col-xl-5"><article class="card guide h-100">
       <span class="guide-icon">${icon('sparkles')}</span><h2>${t('How it works')}</h2>
-      <ol><li><span>1</span> ${t('Buy points for your wallet')}</li><li><span>2</span> ${t('Allocate points to a child’s QR card')}</li><li><span>3</span> ${t('Scan the card at the canteen')}</li></ol>
-    </article></div>
+      <ol><li><span>${icon('wallet')}</span> ${t('Buy points for your wallet')}</li><li><span>${icon('arrow-up-right')}</span> ${t('Allocate points to a child’s QR card')}</li><li><span>${icon('qr-code')}</span> ${t('Scan the card at the canteen')}</li></ol>
+    </article></div></div>
     <section><div class="section-title"><div><h2>${t('My children')}</h2><p>${t('Manage QR cards and school spending balances.')}</p></div>${btn(t('Add child'), 'child', 'plus', 'outline')}</div>${childCards()}</section>
     <section><div class="section-title"><h2>${t('Recent activity')}</h2>${btn(t('View all'), 'nav', 'arrow-right', 'text', 'activity')}</div>${activity(3)}</section>`
 }
@@ -315,28 +350,99 @@ function merchantRegistrationDetails() {
     ${btn(t('Download SSM'), 'download-ssm', 'download', 'outline')}`
 }
 
-function languageSelect() {
-  return `<div class="language-control">${icon('globe')}<select id="portal-language" aria-label="${t('Language')}">${Object.entries(languages)
+function languageSelect(id = 'portal-language') {
+  return `<div class="language-control">${icon('globe')}<select class="form-select" id="${id}" aria-label="${t('Language')}">${Object.entries(languages)
     .map(([id, label]) => `<option value="${id}" lang="${id}" ${language === id ? 'selected' : ''}>${label}</option>`).join('')}</select></div>`
 }
 
-function campusEntryHero() {
-  return `<div class="entry-logo">${campusBrand}</div><section class="campus-hero-copy" aria-labelledby="campus-hero-title">
-    <h1 id="campus-hero-title" class="campus-hero-title"><span>${t('Smart Pockets,')}</span> <span>${t('Smarter Students')}</span></h1>
-    <p>${t('Pay the Easy Way.')}</p>
-  </section>${campusArtwork('entry-campus-hero')}`
+function iconControl(label, action, glyph) {
+  return `<button type="button" class="icon-button utility-tile" aria-label="${t(label)}" data-action="${action}">${icon(glyph)}</button>`
+}
+
+function pageChrome() {
+  const brandLink = `<a class="brand" href="#" data-action="${portal ? 'home' : 'scroll-top'}">${campusBrand}</a>`
+  return `<header class="page-chrome">
+    <div class="container-fluid content-width chrome-inner">
+      ${brandLink}
+      <div class="chrome-actions">
+        ${iconControl('Share Campus', 'share', 'share-2')}
+        <button type="button" class="icon-button utility-tile theme-toggle" data-action="toggle-theme" aria-label="${t('Toggle color theme')}">
+          <span class="light-theme-icon">${icon('moon')}</span><span class="dark-theme-icon">${icon('lightbulb')}</span>
+        </button>
+        ${iconControl('Open menu', 'menu', 'menu')}
+      </div>
+    </div>
+  </header>
+  <div class="compact-header" inert><div class="container-fluid content-width compact-inner">
+    ${iconControl('Back to top', 'scroll-top', 'arrow-up')}
+    ${brandLink}
+    ${iconControl('Share Campus', 'share', 'share-2')}
+  </div></div>
+  <p class="container-fluid content-width offline-banner" role="status" ${navigator.onLine ? 'hidden' : ''}>${t('You are offline.')}</p>`
+}
+
+function featureRail(items, action) {
+  return `<div class="feature-rail" role="region" aria-label="${t('Campus shortcuts')}">
+    ${items.map(([id, , label], index) => `<button type="button" class="feature-tile" data-action="${action}" data-id="${id}" aria-label="${t(action === 'choose-role' ? 'Select {0}' : 'Open {0}', [t(label)])}">
+      <img src="${e(railArtwork[index])}" alt="">
+      <span class="feature-caption"><strong>${t(label)}</strong>${icon('arrow-right')}</span>
+    </button>`).join('')}
+  </div>`
+}
+
+function featuredPage() {
+  const [id, description] = featuredPages[portal]
+  const [, glyph, label] = nav[portal].find(([key]) => key === id)
+  return `<section class="panel featured-page" aria-labelledby="featured-page-title">
+    <span class="featured-illustration"><img src="${e(canteenArtwork)}" alt="" loading="lazy"></span>
+    <div><h2 id="featured-page-title">${t(label)}</h2><p>${t(description)}</p>
+      ${btn(t('View all'), 'nav', glyph, 'primary', id)}
+    </div>
+  </section>`
+}
+
+function contentFooter() {
+  return `<footer class="container-fluid content-width campus-footer"><div class="footer-card">
+    <div><strong>Jomkumpul Campus</strong><p>${t('Pay the Easy Way.')}</p></div>
+    <div class="footer-actions">
+      ${isHelpRole(portal) ? iconControl('Help chat', 'help-chat', 'message-square') : ''}
+      ${iconControl('Share Campus', 'share', 'share-2')}
+      ${iconControl('Back to top', 'scroll-top', 'arrow-up')}
+    </div>
+    ${portal ? '<time id="portal-clock"></time>' : ''}
+  </div></footer>`
 }
 
 function entryScreen() {
-  if (loading) return `<main class="splash">${campusBrand}<div class="loading-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p role="status">${t('Loading your workspace…')}</p></main>`
-  return `<main class="campus-entry"><header class="entry-language">${languageSelect()}</header>
-    ${campusEntryHero()}
-    <section class="entry-card"><h2>${t('LOGIN')}</h2>
-    <form id="login-form"><label><span class="visually-hidden">${t('Login as')}</span><select name="role" required><option value="" disabled ${loginRole ? '' : 'selected'}>${t('Select a role')}</option>${Object.entries(roles).map(([id, label]) => `<option value="${id}" ${loginRole === id ? 'selected' : ''}>${t(label)}</option>`).join('')}</select></label>
-    <label id="login-email-field" class="login-field-hidden">${t('Registered email')}<input id="login-email" name="email" type="email" maxlength="120" autocomplete="email" disabled></label>
-    <p class="error" role="alert"></p>
-    <button class="button primary full" type="submit"><span id="login-submit-label">${t('Continue')}</span> ${icon('arrow-right')}</button></form>
-    <small>${t('Demo access · registrations stay in this browser')}</small></section></main>`
+  if (loading) return `<main class="splash">${campusBrand}<span class="spinner-border spinner-border-sm" aria-hidden="true"></span><p role="status">${t('Loading your workspace…')}</p></main>`
+  return `${pageChrome()}<main class="campus-entry container-fluid content-width">
+    <div class="entry-layout row g-3 g-lg-0">
+      <section class="col-lg-7" aria-labelledby="campus-hero-title">
+        <div class="entry-feature">
+          <div class="campus-hero-copy">
+            <h1 id="campus-hero-title" class="campus-hero-title"><span>${t('Smart Pockets,')}</span> <span>${t('Smarter Students')}</span></h1>
+            <p>${t('Pay the Easy Way.')}</p>
+          </div>
+          ${campusArtwork('entry-campus-hero')}
+        </div>
+      </section>
+      <section class="entry-card col-lg-5" aria-labelledby="login-title">
+        <div class="entry-form">
+          <span class="entry-icon">${icon('log-in')}</span>
+          <h2 id="login-title">${t('LOGIN')}</h2>
+          ${languageSelect()}
+          <form id="login-form">
+            <label>${t('Login as')}<select class="form-select" name="role" required><option value="" disabled ${loginRole ? '' : 'selected'}>${t('Select a role')}</option>${Object.entries(roles).map(([id, label]) => `<option value="${id}" ${loginRole === id ? 'selected' : ''}>${t(label)}</option>`).join('')}</select></label>
+            <label id="login-email-field" class="login-field-hidden">${t('Registered email')}<input class="form-control" id="login-email" name="email" type="email" maxlength="120" autocomplete="email" disabled></label>
+            <p class="error" role="alert"></p>
+            <button class="btn button primary full" type="submit"><span id="login-submit-label">${t('Continue')}</span> ${icon('arrow-right')}</button>
+          </form>
+          <small>${t('Demo access · registrations stay in this browser')}</small>
+        </div>
+      </section>
+    </div>
+    ${featureRail(Object.entries(roles).map(([id, label]) => [id, roleIcons[id], label]), 'choose-role')}
+  </main>${contentFooter()}`
 }
 
 function parentSearch() {
@@ -382,9 +488,13 @@ function adminDashboard() {
     [t('Canteen sales'), money(data.sales.reduce((sum, sale) => sum + sale.total, 0)), 'receipt-text'],
   ]
   return heading(t('JOMKUMPUL PORTAL'), t('Operations dashboard'), t('Monitor the parent wallet, student cards, and merchant sales in this demo.')) +
-    `<div class="stat-grid">${stats.map(([label, value, glyph]) => `<article class="panel stat"><span class="activity-icon">${icon(glyph)}</span><p>${label}</p><strong>${value}</strong></article>`).join('')}</div>
-    ${parentSearch()}
-    <section><div class="section-title"><h2>${t('Recent transactions')}</h2>${btn(t('View all'), 'nav', 'arrow-right', 'text', 'transactions')}</div>${activity(4)}</section>`
+    `<div class="stat-grid row row-cols-2 row-cols-xl-4 g-3">
+      ${stats.map(([label, value, glyph]) => `<div class="col"><article class="card panel stat h-100"><span class="activity-icon">${icon(glyph)}</span><p>${label}</p><strong>${value}</strong></article></div>`).join('')}
+    </div>
+    <div class="dashboard-details row g-3">
+      <div class="col-xl-5">${parentSearch()}</div>
+      <div class="col-xl-7"><section class="panel"><div class="section-title"><h2>${t('Recent transactions')}</h2>${btn(t('View all'), 'nav', 'arrow-right', 'text', 'transactions')}</div>${activity(4)}</section></div>
+    </div>`
 }
 
 function adminAccounts() {
@@ -411,7 +521,7 @@ function messagesPage() {
         <h2>${t('Conversations')}</h2>
         <div class="message-peers">${messagePeers(portal).map(peer => `
           <button type="button" class="nav-button message-peer" data-action="message-peer" data-id="${peer}" aria-pressed="false">
-            <span>${t(roles[peer])}</span><span class="message-badge" data-peer-unread hidden></span>
+            <span class="peer-icon">${icon(roleIcons[peer])}</span><span>${t(roles[peer])}</span><span class="message-badge" data-peer-unread hidden></span>
           </button>`).join('')}
         </div>
       </aside>
@@ -461,12 +571,21 @@ function updateUnreadBadge(badge, count) {
   badge.textContent = count > 99 ? '99+' : String(count)
 }
 
+function navigationButton([id, glyph, label], dock = false) {
+  return `<button type="button" class="nav-button${page === id ? ' active' : ''}${dock && id === nav[portal][0][0] ? ' dock-home' : ''}" data-action="nav" data-id="${id}" ${page === id ? 'aria-current="page"' : ''} ${dock && id === 'messages' ? 'aria-describedby="message-unread-label"' : ''}>
+    <span class="nav-icon">${icon(glyph)}</span><span class="nav-text">${t(label)}</span>
+    ${dock && id === 'messages' ? '<span class="message-badge" data-message-unread aria-hidden="true" hidden></span>' : ''}
+  </button>`
+}
+
 function render() {
+  headerObserver.disconnect()
   app.classList.toggle('entry-shell', !portal)
   if (!portal) {
     app.innerHTML = entryScreen()
     updateLoginControls()
     paintIcons()
+    observeHeader()
     return
   }
   const pages = {
@@ -477,33 +596,86 @@ function render() {
     checkout, settings: settingsPage, records, settlements: settlementsPage, dashboard: adminDashboard, accounts: adminAccounts, transactions: adminTransactions, messages: messagesPage,
   }
   const role = t(roles[portal])
-  const pagesForRole = [...nav[portal], messagesNav]
-  const primaryPage = primaryPages[portal]
-  const [primary] = pagesForRole.splice(pagesForRole.findIndex(([id]) => id === primaryPage), 1)
-  pagesForRole.splice(Math.floor(pagesForRole.length / 2), 0, primary)
-  app.innerHTML = `<aside class="sidebar"><a class="brand" href="#" data-action="home" aria-label="Jomkumpul Campus">${campusBrand}</a>
-    <div class="nav-group"><div class="nav-label">${t('{0} PORTAL', [role.toUpperCase()])}</div><nav aria-label="${t('{0} navigation', [role])}">${pagesForRole.map(([id, glyph, label]) => `<button class="nav-button ${page === id ? 'active' : ''}${id === primaryPage ? ' portal-primary-tab' : ''}" data-action="nav" data-id="${id}" ${page === id ? 'aria-current="page"' : ''} ${id === 'messages' ? 'aria-describedby="message-unread-label"' : ''}>
-      ${icon(glyph)}<span>${t(label)}</span>${id === 'messages' ? '<span class="message-badge" data-message-unread aria-hidden="true" hidden></span>' : ''}
-    </button>`).join('')}</nav><span id="message-unread-label" class="visually-hidden"></span></div>
-    <div class="sidebar-bottom"><div class="side-profile"><span class="profile-icon">${icon('user-round')}</span><div><strong>${e(portal === 'parent' ? data.parent.name : portal === 'merchant' ? merchantAccount?.company ?? role : role)}</strong><small>${t('Demo account')}</small></div></div></div>
-  </aside><div class="workspace"><header class="topbar"><div class="breadcrumbs">${t('{0} portal', [role])} ${icon('chevron-right')} <strong>${t(pagesForRole.find(([id]) => id === page)[2])}</strong></div>
-    <div class="portal-tools">${languageSelect()}${isHelpRole(portal) ? btn(t('Help chat'), 'help-chat', 'message-square', 'soft') : ''}
-    ${btn(t('Switch account'), 'logout', 'log-out', 'outline')}</div></header>
-    <main>${portal === 'parent' ? lowWalletAlert() : ''}${pages[page]()}</main><footer><span>Jomkumpul School</span><time id="portal-clock"></time></footer></div>`
+  const [home, first, second] = nav[portal]
+  const pinned = [first, second, home, messagesNav]
+  app.innerHTML = `<div class="workspace">
+    ${pageChrome()}
+    <main class="container-fluid content-width portal-main">${portal === 'parent' ? lowWalletAlert() : ''}${pages[page]()}${page === home[0] ? featuredPage() : ''}</main>
+    ${contentFooter()}
+    <nav class="nav portal-nav" aria-label="${t('{0} navigation', [role])}">
+      ${pinned.map(item => navigationButton(item, true)).join('')}
+      <button type="button" class="nav-button${pinned.some(([id]) => page === id) ? '' : ' active'}" data-action="menu" aria-haspopup="dialog">
+        <span class="nav-icon">${icon('menu')}</span><span class="nav-text">${t('Menu')}</span>
+      </button>
+    </nav>
+    <span id="message-unread-label" class="visually-hidden"></span>
+  </div>`
   updatePortalClock()
   refreshDailySpending()
   if (page === 'checkout') paintCart()
   refreshLowWalletAlert()
   refreshParentSearch()
   paintIcons()
+  observeHeader()
   refreshMessages({ resetScroll: true })
   if (page === 'messages') app.querySelector('#message-form').elements.message.value = messageDrafts.get(messagePeer) ?? ''
 }
 
-function modal(title, body) {
+function modal(title, body, presentation = 'modal') {
+  dialog.dataset.presentation = presentation
+  if (presentation === 'modal') dialog.removeAttribute('closedby')
+  else dialog.setAttribute('closedby', 'any')
   dialog.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${title}</h2><button type="button" class="icon-button" data-action="close" aria-label="${t('Close')}">${icon('x')}</button></div>${body}`
   if (!dialog.open) dialog.showModal()
   paintIcons()
+}
+
+function openMenu() {
+  const profile = portal === 'parent' ? data.parent.name : portal === 'merchant' ? merchantAccount?.company : ''
+  modal(t('Menu'), `<div class="drawer-banner">
+    <div class="drawer-brand">${campusBrand}${portal ? `<strong>${t(roles[portal])}</strong>` : ''}${profile ? `<p>${e(profile)}</p>` : ''}</div>
+    ${campusArtwork('drawer-art')}
+  </div>
+  ${portal ? `<nav class="drawer-links" aria-label="${t('All portal pages')}">${[...nav[portal], messagesNav].map(item => navigationButton(item)).join('')}</nav>` : ''}
+  <div class="drawer-settings">
+    <label>${t('Appearance')}<select class="form-select" id="theme-choice">
+      ${Object.entries(themes).map(([key, label]) => `<option value="${key}" ${theme === key ? 'selected' : ''}>${t(label)}</option>`).join('')}
+    </select></label>
+    ${portal ? `<div class="drawer-language"><span>${t('Language')}</span>${languageSelect('drawer-language')}</div>` : ''}
+    ${btn(t('Highlight color'), 'highlights', 'palette', 'soft')}
+    ${btn(t('Add to Home Screen'), 'install', 'smartphone', 'outline')}
+    ${isHelpRole(portal) ? btn(t('Help chat'), 'help-chat', 'message-square', 'outline') : ''}
+    ${portal ? btn(t('Switch account'), 'logout', 'log-out', 'outline') : ''}
+  </div>`, 'drawer')
+}
+
+function openHighlights() {
+  modal(t('Highlight color'), `<div class="highlight-options">
+    ${Object.entries(highlights).map(([name, color]) => `<button type="button" class="highlight-choice" data-action="set-highlight" data-id="${name}" aria-pressed="${highlight === name}">
+      <span class="color-sample" style="--sample:${color}"></span><span>${t(name)}</span>${icon('check')}
+    </button>`).join('')}
+  </div><div class="sheet-actions">${btn(t('Back to menu'), 'menu', '', 'outline')}</div>`, 'sheet')
+}
+
+function openShare() {
+  const url = new URL(window.location.pathname, window.location.origin).href
+  modal(t('Share Campus'), `<label>${t('Campus link')}<input class="form-control" id="campus-share-link" value="${e(url)}" readonly></label>
+    <div class="sheet-actions">
+      ${btn(t('Copy link'), 'copy-link', 'copy')}
+      ${navigator.share ? btn(t('Share link'), 'native-share', 'share-2', 'soft') : ''}
+    </div><p id="share-status" role="status"></p>`, 'sheet')
+}
+
+function openInstall() {
+  const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches
+  const instructions = installed ? 'Campus is already open as an app.' :
+    iOS ? 'In Safari, tap Share and choose Add to Home Screen.' :
+      'Use the browser menu to install Campus or add it to your Home Screen.'
+  modal(t('Add to Home Screen'), `<p>${t(instructions)}</p><div class="sheet-actions">
+    ${!installed && installPrompt ? btn(t('Install Campus'), 'native-install', 'smartphone') : ''}
+    ${btn(t('Done'), 'close', 'check', 'outline')}
+  </div>`, 'sheet')
 }
 function fileInput(attributes) {
   return `<span class="file-picker"><input type="file" ${attributes}>
@@ -512,7 +684,7 @@ function fileInput(attributes) {
 }
 function field(label, name, type = 'text', extra = '') {
   const attributes = `name="${name}" required ${extra}`
-  const input = type === 'file' ? fileInput(attributes) : `<input type="${type}" ${attributes}>`
+  const input = type === 'file' ? fileInput(attributes) : `<input class="form-control" type="${type}" ${attributes}>`
   return `<label>${label}${input}</label>`
 }
 const submit = label => `<p class="error" role="alert"></p><button class="button primary full" type="submit">${label}</button>`
@@ -682,13 +854,67 @@ document.addEventListener('click', async event => {
   try {
     switch (action) {
       case 'home': return navigate(portal, nav[portal][0][0])
+      case 'menu': return openMenu()
+      case 'highlights': return openHighlights()
+      case 'toggle-theme': return toggleTheme()
+      case 'set-highlight':
+        setHighlight(id)
+        for (const choice of dialog.querySelectorAll('.highlight-choice')) {
+          choice.setAttribute('aria-pressed', String(choice.dataset.id === highlight))
+        }
+        return
+      case 'share': return openShare()
+      case 'copy-link': {
+        const link = dialog.querySelector('#campus-share-link')
+        const status = dialog.querySelector('#share-status')
+        try {
+          await navigator.clipboard.writeText(link.value)
+          status.textContent = t('Link copied.')
+        } catch {
+          link.focus()
+          link.select()
+          status.textContent = t('Copy the selected link.')
+        }
+        return
+      }
+      case 'native-share':
+        try {
+          await navigator.share({ title: 'Jomkumpul Campus', url: dialog.querySelector('#campus-share-link').value })
+        } catch (error) {
+          if (error.name !== 'AbortError') dialog.querySelector('#share-status').textContent = t('Copy the selected link.')
+        }
+        return
+      case 'install': return openInstall()
+      case 'native-install':
+        if (installPrompt) {
+          const prompt = installPrompt
+          installPrompt = undefined
+          dialog.close()
+          await prompt.prompt()
+        }
+        return
+      case 'scroll-top':
+        return window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+      case 'choose-role': {
+        if (portal || !Object.hasOwn(roles, id)) return
+        const select = app.querySelector('#login-form select[name="role"]')
+        if (select.value !== id) {
+          select.value = id
+          select.dispatchEvent(new Event('change', { bubbles: true }))
+        }
+        return select.focus()
+      }
       case 'logout':
+        if (dialog.open) dialog.close()
         sessionStorage.removeItem(roleKey)
         scannedCode = ''
         navigate(null)
         return document.querySelector('#login-form select').focus()
       case 'nav':
-        if (id === 'messages' || nav[portal].some(([allowed]) => id === allowed)) return navigate(portal, id)
+        if (portal && (id === 'messages' || nav[portal].some(([allowed]) => id === allowed))) {
+          if (dialog.dataset.presentation === 'drawer' && dialog.open) dialog.close()
+          return navigate(portal, id)
+        }
         break
       case 'message-peer':
         if (page === 'messages' && messagePeers(portal).includes(id) && id !== messagePeer) {
@@ -901,6 +1127,7 @@ function updateFileName(input) {
 }
 
 document.addEventListener('change', async event => {
+  if (event.target.id === 'theme-choice') return setTheme(event.target.value)
   if (event.target.type === 'file' && event.target.id !== 'scan-file') updateFileName(event.target)
   const form = event.target.form
   if (form?.id === 'pos-form' && event.target.name === 'category') {
@@ -946,8 +1173,9 @@ document.addEventListener('change', async event => {
     }
     return
   }
-  if (event.target.id === 'portal-language') {
+  if (event.target.id === 'portal-language' || event.target.id === 'drawer-language') {
     if (!setLanguage(event.target.value)) return
+    const fromDrawer = event.target.id === 'drawer-language'
     portalClockFormat = clockFormat()
     stopCamera()
     const drafts = ['#login-email', '#scan-form [name="code"]']
@@ -958,7 +1186,8 @@ document.addEventListener('change', async event => {
       const field = app.querySelector(selector)
       if (field && value !== undefined) field.value = value
     }
-    app.querySelector('#portal-language').focus({ preventScroll: true })
+    if (fromDrawer) openMenu()
+    document.getElementById(event.target.id)?.focus({ preventScroll: true })
     return
   }
   if (event.target.id === 'transaction-filter') {
@@ -1281,8 +1510,24 @@ registrationChannel?.addEventListener('message', async () => {
     paintIcons()
   }
 })
+window.addEventListener('offline', () => {
+  const banner = app.querySelector('.offline-banner')
+  if (banner) banner.hidden = false
+})
+window.addEventListener('online', () => {
+  const banner = app.querySelector('.offline-banner')
+  if (banner) banner.hidden = true
+  notify(t('Back online.'))
+})
 setInterval(updatePortalClock, 1000)
 render()
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}campus-sw.js`).catch(error => {
+      console.warn('Campus app shell could not be cached.', error)
+    })
+  }, { once: true })
+}
 setTimeout(async () => {
   await refreshMerchantAccount()
   loading = false
