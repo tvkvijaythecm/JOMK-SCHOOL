@@ -15,10 +15,10 @@ Open the URL printed by Vite. Run `npm run build` to create the static productio
 
 ## Try the complete flow
 
-1. On the sign-in screen, choose **Parents**. Register a parent on the first visit, then log in with the registered email.
+1. On the sign-in screen, choose **Parents** under **Login as** and select **Continue**. Register a parent on the first visit, then select **Continue** again to enter the portal.
 2. Select **Buy points**, enter 10 points, generate the RM10 QR, and select **Simulate payment**. The parent wallet receives 10 points.
 3. Select **Add child**, enter the student’s school details, and upload a sample photo. Use **Print** or **Download** (PNG or PDF) below the QR, then allocate points to that card.
-4. Open **Menu → Switch account**, then choose **Merchant** in the same browser. Register the company and upload a sample SSM document if prompted. Log in with the registered email. In Checkout, select **Scan** to use the camera or **Upload** to choose the downloaded QR image. To enter the card code manually, type it and select **QR Code**.
+4. Open **Menu → Switch account**, then choose **Merchant** in the same browser. Register the company and upload a sample SSM document if prompted, then select **Continue**. In Checkout, select **Scan** to use the camera or **Upload** to choose the downloaded QR image. To enter the card code manually, type it and select **QR Code**.
 5. Choose **Food**, **Drinks**, or **Snacks**, enter the price on the keypad, and press **Enter** to add it to the order. Review the total and complete the purchase. **Sales records** shows the items and prices, student, class, school, parent name, and phone number. Return to the parent portal to see the updated child balance and activity.
 
 Choose **Jomkumpul** on the login screen to review the demo account, student cards, pending payments, transaction history, and sales. Jomkumpul uses the demo role selector.
@@ -29,7 +29,7 @@ The payment QR is for simulation. The mockup stores one family and its checkout 
 
 ## Portal registration
 
-Parents and Merchant register before they can enter their portals. Use the matching registered email to log in. A merchant must attach an SSM registration in PDF or JPEG strictly under 5 MB. In **Jomkumpul → Accounts**, the Merchant workspace shows the submitted file and a download button.
+Parents and Merchant register in the browser before they can enter their portals. During the demo, sign-in uses the role picker. A merchant must attach an SSM registration in PDF or JPEG strictly under 5 MB. In **Jomkumpul → Accounts**, the Merchant workspace shows the submitted file and a download button.
 
 Registration and the SSM file stay in the current browser. Use sample documents to test the demo.
 

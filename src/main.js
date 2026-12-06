@@ -4,8 +4,8 @@ import QRCode from 'qrcode'
 import jsQR from 'jsqr'
 import { createIcons,
   QrCode, UsersRound, ReceiptText, Store, ScanLine, ArrowUpRight, Wallet, LayoutDashboard, History,
-  Sparkles, Plus, ShoppingBag, ArrowRight, Check, ChevronRight, UserRound, X, Download, Upload, Printer, LogIn, LogOut, MessageSquare, Bell, Send, ClipboardCheck, Settings,
-  Utensils, CupSoda, Cookie, Globe, Menu, Moon, Lightbulb, Share2, ArrowUp, Palette, Smartphone, Copy,
+  Sparkles, Plus, ShoppingBag, ArrowRight, Check, ChevronRight, UserRound, X, Download, Upload, Printer, LogOut, MessageSquare, Bell, Send, ClipboardCheck, Settings,
+  Utensils, CupSoda, Cookie, Globe, Menu, Moon, Lightbulb, Share2, ArrowUp, Palette, Smartphone, Copy, Info,
 } from 'lucide'
 import '@fontsource-variable/roboto/wght.css'
 import '@fontsource-variable/inter/wght.css'
@@ -32,6 +32,8 @@ import { isHelpRole } from './support-guide.js'
 import solarIcons from './solar-icons.json'
 import campusLogo from './brand/campus-responsive-logo.webp'
 import campusIllustration from './brand/campus-responsive-hero.webp'
+import entryWide from './brand/campus-entry-wide.webp'
+import entryPhone from './brand/campus-entry-phone.webp'
 import officialIcon from './brand/jomkumpul-icon.png'
 import canteenArtwork from './brand/running-mascot.png'
 import studentArtwork from './brand/schoolboy-mascots.png'
@@ -95,8 +97,8 @@ const featuredPages = {
 }
 const icons = {
   QrCode, UsersRound, ReceiptText, Store, ScanLine, ArrowUpRight, Wallet, LayoutDashboard, History,
-  Sparkles, Plus, ShoppingBag, ArrowRight, Check, ChevronRight, UserRound, X, Download, Upload, Printer, LogIn, LogOut, MessageSquare, Bell, Send, ClipboardCheck, Settings,
-  Utensils, CupSoda, Cookie, Globe, Menu, Moon, Lightbulb, Share2, ArrowUp, Palette, Smartphone, Copy,
+  Sparkles, Plus, ShoppingBag, ArrowRight, Check, ChevronRight, UserRound, X, Download, Upload, Printer, LogOut, MessageSquare, Bell, Send, ClipboardCheck, Settings,
+  Utensils, CupSoda, Cookie, Globe, Menu, Moon, Lightbulb, Share2, ArrowUp, Palette, Smartphone, Copy, Info,
 }
 const headerObserver = new IntersectionObserver(([entry]) => {
   if (!entry.target.isConnected) return
@@ -177,7 +179,7 @@ function heading(kicker, title, subtitle, button = '') {
   const home = page === nav[portal][0][0]
   if (home) {
     return `<header class="page-heading"><div class="page-heading-copy"><p class="eyebrow">${kicker}</p><h1>${title}</h1></div></header>
-      ${featureRail([...nav[portal].slice(1, 3), messagesNav], 'nav')}
+      ${featureRail([...nav[portal].slice(1, 3), messagesNav])}
       <div class="panel welcome-panel"><div><p class="eyebrow">${t('Campus workspace')}</p><p class="welcome-summary">${subtitle}</p></div>
         <span class="welcome-icon">${icon('sparkles')}</span></div>`
   }
@@ -317,21 +319,8 @@ favicon.type = 'image/png'
 favicon.href = officialIcon
 document.head.append(favicon)
 
-function registeredEmail(role) {
-  if (role === 'parent' && data.parent.id) return data.parent.email
-  if (role === 'merchant') return merchantAccount?.email
-}
-
-function updateLoginControls() {
-  const form = app.querySelector('#login-form')
-  if (!form) return
-  const role = form.elements.role.value
-  const needsEmail = Boolean(registeredEmail(role))
-  form.querySelector('#login-email-field').classList.toggle('login-field-hidden', !needsEmail)
-  form.elements.email.disabled = !needsEmail
-  form.elements.email.required = needsEmail
-  form.querySelector('#login-submit-label').textContent = !role ? t('Continue') :
-    role === 'admin' || needsEmail ? t('Log in') : role === 'parent' ? t('Register parent') : t('Register merchant')
+function roleHasAccess(role) {
+  return role === 'admin' || (role === 'parent' && Boolean(data.parent.id)) || (role === 'merchant' && Boolean(merchantAccount))
 }
 
 async function refreshMerchantAccount() {
@@ -381,9 +370,9 @@ function pageChrome() {
   <p class="container-fluid content-width offline-banner" role="status" ${navigator.onLine ? 'hidden' : ''}>${t('You are offline.')}</p>`
 }
 
-function featureRail(items, action) {
+function featureRail(items) {
   return `<div class="feature-rail" role="region" aria-label="${t('Campus shortcuts')}">
-    ${items.map(([id, , label], index) => `<button type="button" class="feature-tile" data-action="${action}" data-id="${id}" aria-label="${t(action === 'choose-role' ? 'Select {0}' : 'Open {0}', [t(label)])}">
+    ${items.map(([id, , label], index) => `<button type="button" class="feature-tile" data-action="nav" data-id="${id}" aria-label="${t('Open {0}', [t(label)])}">
       <img src="${e(railArtwork[index])}" alt="">
       <span class="feature-caption"><strong>${t(label)}</strong>${icon('arrow-right')}</span>
     </button>`).join('')}
@@ -415,34 +404,41 @@ function contentFooter() {
 
 function entryScreen() {
   if (loading) return `<main class="splash">${campusBrand}<span class="spinner-border spinner-border-sm" aria-hidden="true"></span><p role="status">${t('Loading your workspace…')}</p></main>`
-  return `${pageChrome()}<main class="campus-entry container-fluid content-width">
-    <div class="entry-layout row g-3 g-lg-0">
-      <section class="col-lg-7" aria-labelledby="campus-hero-title">
-        <div class="entry-feature">
-          <div class="campus-hero-copy">
-            <h1 id="campus-hero-title" class="campus-hero-title"><span>${t('Smart Pockets,')}</span> <span>${t('Smarter Students')}</span></h1>
-            <p>${t('Pay the Easy Way.')}</p>
-          </div>
-          ${campusArtwork('entry-campus-hero')}
-        </div>
-      </section>
-      <section class="entry-card col-lg-5" aria-labelledby="login-title">
-        <div class="entry-form">
-          <span class="entry-icon">${icon('log-in')}</span>
-          <h2 id="login-title">${t('LOGIN')}</h2>
+  const secondLine = language === 'en' ? '<em>Smarter</em> Students' : `<em>${t('Smarter Students')}</em>`
+  return `<main class="campus-entry" data-bs-theme="light">
+    <div class="entry-stage">
+      <picture class="entry-backdrop">
+        <source media="(min-width: 900px) and (min-aspect-ratio: 13/10)" srcset="${e(entryWide)}">
+        <img src="${e(entryPhone)}" alt="" width="960" height="1200" fetchpriority="high">
+      </picture>
+      <header class="entry-toolbar">
+        <div class="entry-wordmark">${campusBrand}</div>
+        <div class="entry-tools">
           ${languageSelect()}
-          <form id="login-form">
-            <label>${t('Login as')}<select class="form-select" name="role" required><option value="" disabled ${loginRole ? '' : 'selected'}>${t('Select a role')}</option>${Object.entries(roles).map(([id, label]) => `<option value="${id}" ${loginRole === id ? 'selected' : ''}>${t(label)}</option>`).join('')}</select></label>
-            <label id="login-email-field" class="login-field-hidden">${t('Registered email')}<input class="form-control" id="login-email" name="email" type="email" maxlength="120" autocomplete="email" disabled></label>
-            <p class="error" role="alert"></p>
-            <button class="btn button primary full" type="submit"><span id="login-submit-label">${t('Continue')}</span> ${icon('arrow-right')}</button>
-          </form>
-          <small>${t('Demo access · registrations stay in this browser')}</small>
+          ${iconControl('About Campus', 'entry-info', 'info')}
         </div>
-      </section>
+      </header>
+      <div class="entry-copy">
+        <h1>${t('Smart Pockets,')}<br>${secondLine}</h1>
+        <p>${t('Pay the Easy Way.')}</p>
+      </div>
+      <div class="entry-ribbon entry-photo-ribbon" aria-hidden="true"></div>
     </div>
-    ${featureRail(Object.entries(roles).map(([id, label]) => [id, roleIcons[id], label]), 'choose-role')}
-  </main>${contentFooter()}`
+    <section class="entry-card">
+      <h2 id="login-title">${t('Login as')}</h2>
+      <form id="login-form">
+        <select class="form-select" name="role" aria-labelledby="login-title" required>
+          <option value="" disabled ${loginRole ? '' : 'selected'}>${t('Select a role')}</option>
+          ${Object.entries(roles).map(([id, label]) => `<option value="${id}" ${loginRole === id ? 'selected' : ''}>${t(label)}</option>`).join('')}
+        </select>
+        <p class="error" role="alert"></p>
+        <button class="btn button primary full" type="submit">${t('Continue')} ${icon('arrow-right')}</button>
+      </form>
+      <small>${t('Demo access · registrations stay in this browser')}</small>
+    </section>
+    <p class="offline-banner" role="status" ${navigator.onLine ? 'hidden' : ''}>${t('You are offline.')}</p>
+    <div class="entry-ribbon entry-bottom-ribbon" aria-hidden="true"></div>
+  </main>`
 }
 
 function parentSearch() {
@@ -583,9 +579,7 @@ function render() {
   app.classList.toggle('entry-shell', !portal)
   if (!portal) {
     app.innerHTML = entryScreen()
-    updateLoginControls()
     paintIcons()
-    observeHeader()
     return
   }
   const pages = {
@@ -895,15 +889,11 @@ document.addEventListener('click', async event => {
         return
       case 'scroll-top':
         return window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
-      case 'choose-role': {
-        if (portal || !Object.hasOwn(roles, id)) return
-        const select = app.querySelector('#login-form select[name="role"]')
-        if (select.value !== id) {
-          select.value = id
-          select.dispatchEvent(new Event('change', { bubbles: true }))
-        }
-        return select.focus()
-      }
+      case 'entry-info':
+        return modal(t('About Campus'), `<p>${t('Demo access · registrations stay in this browser')}</p><div class="sheet-actions">
+          ${btn(t('Share Campus'), 'share', 'share-2', 'outline')}
+          ${btn(t('Menu'), 'menu', 'menu', 'outline')}
+        </div>`, 'sheet')
       case 'logout':
         if (dialog.open) dialog.close()
         sessionStorage.removeItem(roleKey)
@@ -1164,13 +1154,7 @@ document.addEventListener('change', async event => {
   }
   if (form?.id === 'login-form' && event.target.name === 'role') {
     loginRole = event.target.value
-    form.elements.email.value = ''
     form.querySelector('.error').textContent = ''
-    updateLoginControls()
-    if (loginRole === 'merchant') {
-      await refreshMerchantAccount()
-      if (loginRole === 'merchant') updateLoginControls()
-    }
     return
   }
   if (event.target.id === 'portal-language' || event.target.id === 'drawer-language') {
@@ -1178,14 +1162,12 @@ document.addEventListener('change', async event => {
     const fromDrawer = event.target.id === 'drawer-language'
     portalClockFormat = clockFormat()
     stopCamera()
-    const drafts = ['#login-email', '#scan-form [name="code"]']
-      .map(selector => [selector, app.querySelector(selector)?.value])
+    const scanCode = '#scan-form [name="code"]'
+    const draft = app.querySelector(scanCode)?.value
     document.querySelector('#toast').classList.remove('visible')
     render()
-    for (const [selector, value] of drafts) {
-      const field = app.querySelector(selector)
-      if (field && value !== undefined) field.value = value
-    }
+    const field = app.querySelector(scanCode)
+    if (field && draft !== undefined) field.value = draft
     if (fromDrawer) openMenu()
     document.getElementById(event.target.id)?.focus({ preventScroll: true })
     return
@@ -1247,14 +1229,7 @@ document.addEventListener('submit', async event => {
         refreshWorkspace()
         if (role === 'merchant') await refreshMerchantAccount()
         if (role !== loginRole || !form.isConnected) return
-        if (role !== 'admin') {
-          const email = registeredEmail(role)
-          if (!email) return openRegistration(role)
-          updateLoginControls()
-          if (values.email?.trim().toLowerCase() !== email.toLowerCase()) {
-            throw new Error(t('Use the email you registered with.'))
-          }
-        }
+        if (!roleHasAccess(role)) return openRegistration(role)
         sessionStorage.setItem(roleKey, role)
         navigate(role, nav[role][0][0])
         const title = app.querySelector('h1')
@@ -1328,8 +1303,8 @@ document.addEventListener('submit', async event => {
             wallet: 0, children: [], activity: [], sales: [], pending: null, replacementRequests: [],
           })
         })
-        finish(t('Parent account created. Log in with your registered email.'))
-        app.querySelector('#login-email')?.focus({ preventScroll: true })
+        finish(t('Parent account created. Select Continue to log in.'))
+        app.querySelector('#login-form button')?.focus({ preventScroll: true })
         return
       }
       case 'register-merchant-form': {
@@ -1340,12 +1315,11 @@ document.addEventListener('submit', async event => {
           merchantAccount = await registerMerchant({ company, ...contact, file: values.ssm })
         } catch (error) {
           await refreshMerchantAccount()
-          updateLoginControls()
           throw error
         }
         registrationChannel?.postMessage('registered')
-        finish(t('Merchant account created. Log in with your registered email.'))
-        app.querySelector('#login-email')?.focus({ preventScroll: true })
+        finish(t('Merchant account created. Select Continue to log in.'))
+        app.querySelector('#login-form button')?.focus({ preventScroll: true })
         return
       }
       case 'buy-form': {
@@ -1449,10 +1423,7 @@ window.addEventListener('storage', event => {
   if (event.key === workspaceStorageKey) {
     const oldMenuEnabled = data.canteenMenuEnabled
     refreshWorkspace()
-    if (!portal) {
-      updateLoginControls()
-      return
-    }
+    if (!portal) return
     if (page === 'checkout' && oldMenuEnabled !== data.canteenMenuEnabled) {
       const hasMenuItems = [...orderCart.values()].some(item => !item.manual)
       stopCamera()
@@ -1503,7 +1474,6 @@ document.addEventListener('visibilitychange', () => {
 const registrationChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('jomkumpul-merchant-registration') : null
 registrationChannel?.addEventListener('message', async () => {
   await refreshMerchantAccount()
-  if (!portal) updateLoginControls()
   const details = app.querySelector('#merchant-registration-details')
   if (details) {
     details.innerHTML = merchantRegistrationDetails()
@@ -1533,7 +1503,7 @@ setTimeout(async () => {
   loading = false
   const savedRole = sessionStorage.getItem(roleKey)
   loginRole = Object.hasOwn(roles, savedRole) ? savedRole : ''
-  if (loginRole === 'admin' || registeredEmail(loginRole)) {
+  if (roleHasAccess(loginRole)) {
     navigate(loginRole, nav[loginRole][0][0])
   } else {
     sessionStorage.removeItem(roleKey)

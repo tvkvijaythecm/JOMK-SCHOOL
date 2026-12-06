@@ -351,8 +351,6 @@ video { width: 100%; margin-top: 9px; border-radius: 12px; }
 .checkout-cart li small { display: block; margin-top: 2px; color: var(--muted); }
 .checkout-cart button { font-size: 18px; padding: 2px 12px; }
 
-#login-form .login-field-hidden { display: none; }
-#login-form .error { margin: 0; font-size: 13px; }
 #merchant-registration-details { overflow-wrap: anywhere; }
 #merchant-registration-details p { margin-top: 5px; }
 #merchant-registration-details .button { margin-top: 7px; }
