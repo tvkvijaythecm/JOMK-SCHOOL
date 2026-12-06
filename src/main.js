@@ -404,7 +404,8 @@ function contentFooter() {
 
 function entryScreen() {
   if (loading) return `<main class="splash">${campusBrand}<span class="spinner-border spinner-border-sm" aria-hidden="true"></span><p role="status">${t('Loading your workspace…')}</p></main>`
-  const secondLine = language === 'en' ? '<em>Smarter</em> Students' : `<em>${t('Smarter Students')}</em>`
+  const tamilHeading = language === 'ta'
+  const secondLine = { en: '<em>Smarter</em> Students', ms: `<em>${t('Smarter Students')}</em>`, ta: t('Smarter Students') }[language]
   return `<main class="campus-entry" data-bs-theme="light">
     <div class="entry-stage">
       <picture class="entry-backdrop">
@@ -418,8 +419,8 @@ function entryScreen() {
           ${iconControl('About Campus', 'entry-info', 'info')}
         </div>
       </header>
-      <div class="entry-copy">
-        <h1>${t('Smart Pockets,')}<br>${secondLine}</h1>
+      <div class="entry-copy${tamilHeading ? ' entry-copy-tamil' : ''}">
+        <h1><span>${t('Smart Pockets,')}</span><br>${secondLine}</h1>
         <p>${t('Pay the Easy Way.')}</p>
       </div>
       <div class="entry-ribbon entry-photo-ribbon" aria-hidden="true"></div>
